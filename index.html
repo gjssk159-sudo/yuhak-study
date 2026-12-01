@@ -144,8 +144,12 @@
   .lk.on { background:var(--green); color:#fff; }
   .lk.on b { color:#fff; }
   #app.is-home { padding-bottom:12px; }
-  .homec { display:flex; flex-direction:column; justify-content:center; min-height:calc(100vh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height:calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding-bottom:28px; }
+  #app.is-home { padding-top:calc(12px + env(safe-area-inset-top, 0px)); }
+  .homec { display:flex; flex-direction:column; justify-content:center; min-height:calc(100vh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height:calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding-bottom:28px; }
   .oneline { text-align:center; white-space:nowrap; font-size:13px; overflow:hidden; text-overflow:ellipsis; margin:0; }
+  .wk { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .wk input { width:20px; height:20px; accent-color:var(--green); flex:0 0 auto; }
+  .wk .hint { margin:0; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .gbtn { border:0; background:none; color:var(--green); font-size:14px; font-weight:600; padding:6px 4px; white-space:nowrap; }
   .guide-tab { display:block; margin:6px auto 10px; border:1px solid var(--line); background:var(--card); color:var(--sub); font-size:14px; padding:8px 16px; border-radius:18px; }
   .gsec h3 { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px; font-size:16px; }
@@ -438,7 +442,12 @@ var KO = {
   "换手机前先备份": "폰 바꾸기 전에 백업",
   "说明": "안내",
   "使用说明 · 备份": "이용 안내 · 백업",
-  "使用说明": "이용 안내"
+  "使用说明": "이용 안내",
+  "这门课还没有整理好的课件。先在「课件学习」里整理考试范围的课件，模范答案会根据课件内容来写。现在就做的话，请在 ChatGPT 里点「＋」上传课件 PDF。": "이 과목에 아직 정리한 강의자료가 없어요. 먼저 「강의자료 공부」에서 시험 범위 강의자료를 정리하면, 모범답안을 그 내용으로 써요. 지금 바로 하려면 ChatGPT에서 「＋」로 강의자료 PDF를 올리세요.",
+  "考试范围：用哪几周的课件写答案？": "시험 범위: 몇 주차 강의자료로 답을 쓸까요?",
+  "选中的课件内容会和考试信息一起复制给 ChatGPT，不用再上传 PDF。": "고른 주차의 정리 내용이 시험정보와 함께 복사돼요. PDF를 다시 올릴 필요 없어요.",
+  "内容太长，ChatGPT 可能读不完。只选考试范围的几周。": "내용이 너무 길어서 ChatGPT가 다 못 읽을 수 있어요. 시험 범위 주차만 고르세요.",
+  "至少选一周": "한 주차 이상 고르세요"
 };
 function T(s) { return LANG === "ko" && KO[s] ? KO[s] : s; }
 
@@ -561,21 +570,36 @@ var EXAM_RULES = [
   "3. 注意韩语容易看错的词（同形词、动词变形），按上下文判断。外国学者的韩语音译名，用常用中文译名。",
   "4. 中文要自然、简单。输出前把每个 zh 和韩语原文再对一遍，数字和年份不要改。"
 ];
+function examWeeks(x) { return itemsOf(x.sid).filter(function (id) { var it = get(id); return it && it.data && it.data.sections && it.data.sections.length; }); }
+function examPicked(x) { var all = examWeeks(x); return x.weeks ? all.filter(function (id) { return x.weeks.indexOf(id) >= 0; }) : all; }
+function examMaterial(x) {
+  return examPicked(x).map(function (id) {
+    var it = get(id), d = it.data;
+    return "■ " + (it.week || "") + "：" + (d.title || "") + "\n" + d.sections.map(function (sec) {
+      return "[" + (it.week || "") + " p." + (sec.page || "") + "] " + (sec.title_ko || "") + "：" + (sec.ko || "") +
+        ((sec.numbers || []).length ? " / " + sec.numbers.map(function (n) { return n.ko; }).join(" / ") : "");
+    }).join("\n");
+  }).join("\n\n");
+}
 function promptExam(x) {
-  var brief = itemsOf(x.sid).map(function (id) { var it = get(id); return "- " + (it.week || "") + (it.data && it.data.title ? "：" + it.data.title : ""); }).join("\n");
+  var mat = examMaterial(x);
   return [
-    "我是在韩国大学上社会学课的中国留学生。下面是我从에브리타임（或学长学姐、教授）得到的考试信息。如果我上传了课件，请根据课件原文回答。",
-    "", "【考试信息】", x.info || "", "", "【这门课的课件（每周）】", brief || "（还没有整理好的课件。如果我上传了课件 PDF，请看课件。）", "",
+    "我是在韩国大学上社会学课的中国留学生。请帮我准备下面的考试题。",
+    "", "【考试信息（에브리타임 / 学长学姐 / 教授说的）】", x.info || "", "",
+    mat ? "【这门课的课件内容（每周课件的整理）】" : "【课件】",
+    mat || "我会用「＋」上传这门课的课件 PDF。请只根据我上传的课件回答。", "",
     "请这样做：",
-    "1. 如果考试信息里有以前考过的具体题目，先给每一道题写模范答案（q 写原来的题目）。",
-    "2. 再按同样的题型，出新的预测题。题目总数 3~5 个。",
-    "3. 没有上传课件时，就根据题目本身回答；不确定的内容写「不确定」，不要编造。",
-    ""
-  ].concat(EXAM_RULES, ["", "只输出一个 JSON 代码块（以 ```json 开头），前后不要写任何别的文字，不要用画布。JSON 字符串里不要换行，不要用英文双引号。格式：",
-    "{ \"points\": [ {\"ko\": \"考点（韩语）\", \"zh\": \"中文\", \"page\": \"页码\"} ], \"questions\": [ {\"q\": \"韩语题目\", \"q_zh\": \"中文\", \"answer\": \"模范答案（韩语，约400字）\", \"answer_zh\": \"中文意思\", \"keywords\": [\"关键词\"]} ], \"words\": [ {\"ko\": \"单词\", \"zh\": \"中文\", \"explain\": \"中文解释\", \"example\": \"韩语例句\"} ] }",
-    "数量：points 3~8个（和考试信息有关的放前面）；questions 3~5个（以前考过的题放前面）；words 10~20个（答案里需要会写的词）。",
-    "模范答案：定义 → 说明 → 例子 → 总结；题目有几个要求就都回答；用课件原文的说法和数字；最后一句用「정리하면, ~라는 점에서 ~」。"
-  ]).join("\n");
+    "1. 在" + (mat ? "上面的课件内容" : "课件") + "里找出和考试信息有关的部分（可能分散在好几周、好几页）。",
+    "2. 如果考试信息里有具体的题目（例如「" + String(x.info || "").split("\n")[0].slice(0, 30) + "」），先给每一道题写模范答案，q 写原来的题目。",
+    "3. 再按同样的题型，从课件内容里出新的预测题。题目总数 3~5 个。",
+    "4. 模范答案只用课件里的概念、学者、数字，不要编造；page 写「几주차 p.几」。课件里找不到的写「课件里没有」。",
+    "5. 韩语用简单、正式的书面语（~이다 / ~한다），专业词用课件原文的写法。中文要自然、简单。",
+    "",
+    "只输出一个 JSON 代码块（以 ```json 开头），前后不要写任何别的文字，不要用画布。JSON 字符串里不要换行，不要用英文双引号。格式：",
+    "{ \"points\": [ {\"ko\": \"考点（韩语）\", \"zh\": \"中文\", \"page\": \"几주차 p.几\"} ], \"questions\": [ {\"q\": \"韩语题目\", \"q_zh\": \"中文\", \"answer\": \"模范答案（韩语，约400字）\", \"answer_zh\": \"中文意思\", \"keywords\": [\"关键词\"]} ], \"words\": [ {\"ko\": \"单词\", \"zh\": \"中文\", \"explain\": \"中文解释\", \"example\": \"韩语例句\"} ] }",
+    "数量：points 3~8个；questions 3~5个（考试信息里的题放前面）；words 10~20个（答案里需要会写的词）。",
+    "模范答案：定义 → 说明 → 例子 → 总结；题目有几个要求就都回答；最后一句用「정리하면, ~라는 점에서 ~」。"
+  ].join("\n");
 }
 function promptReview(q, mine) {
   return [
@@ -664,7 +688,7 @@ function topBar(title, back, menu) {
 function askSteps(kind, field, btnText, pdfRequired) {
   return '<div class="card"><h3><span class="badge">1</span>' + T("打开 ChatGPT，把话发过去") + '</h3><ol class="guide">' +
       '<li>' + T("点下面的绿色按钮：ChatGPT 会打开，要对它说的话已经自动复制好了") + '</li>' +
-      '<li>' + T(pdfRequired ? "在 ChatGPT 里点「＋」，上传课件 PDF" : "有课件 PDF 的话，在 ChatGPT 里点「＋」上传（写得更准）") + '</li>' +
+      (pdfRequired === "skip" ? "" : '<li>' + T(pdfRequired ? "在 ChatGPT 里点「＋」，上传课件 PDF" : "有课件 PDF 的话，在 ChatGPT 里点「＋」上传（写得更准）") + '</li>') +
       '<li>' + T("长按 ChatGPT 的输入框 → 粘贴 → 发送") + '</li></ol>' +
       '<a class="btn btn-g" style="margin-top:10px" data-act="copyGo" data-kind="' + kind + '" href="https://chatgpt.com" target="_blank" rel="noopener">' + T("打开 ChatGPT") + '</a>' +
       '<div class="ai-links"><a href="#" data-act="copyOnly" data-kind="' + kind + '">' + T("没有复制上？点这里再复制一次") + '</a></div></div>' +
@@ -689,7 +713,7 @@ var FEATS = {
   write: { icon: "✍️", color: "var(--c3)", name: "论述题练习", desc: "自己写 → 对照模范答案" },
   words: { icon: "🃏", color: "var(--c4)", name: "生词本", desc: "不认识的单词都在这里" }
 };
-var GUIDE = {"zh":{"intro":"用自己的 ChatGPT 把每周的韩语课件整理好，然后在这里复习。不用注册，不用登录。","footer":"AI 也会写错，奇怪的地方请对照原来的课件。模范答案请自己理解、背诵，不要直接提交。<br>使用中有不明白或不方便的地方，请联系导师 🙂","sections":[{"t":"放到手机主屏幕","note":"只做一次","steps":["<b>iPhone</b>：用 Safari 打开网站 → 点屏幕最下面中间的 [分享 ⬆] → 往下拉，点 [添加到主屏幕] → 点右上角 [添加]","<b>安卓</b>：用 Chrome 打开网站 → 点右上角 [⋮] → 点 [添加到主屏幕] 或 [安装应用]","在微信、카톡里打开的话：先点右上角 [···] → [在浏览器打开]，再做上面的步骤","之后点手机上的绿色 「学」 图标就能打开"]},{"t":"建科目，加每周的课件","steps":["首页点 [课件学习] → [＋ 添加科目] → 写课名（例：사회계층）→ [确定]","点刚建的科目 → [＋ 添加课件（第几周）] → 写数字 11 → [确定]（会变成「11주차」）","科目会自动出现在「考试信息」「论述题练习」「生词本」里"]},{"t":"用 ChatGPT 整理课件","note":"每周一次，约 5 分钟","steps":["在「11주차」页面点绿色 [打开 ChatGPT]（要说的话已经自动复制好了）","ChatGPT 里点输入框左边的 [＋] → 选这周的课件 PDF","长按输入框 → [粘贴] → 点发送","等它写完 → 点回答下面的 [📋 复制]","如果它说没写完：发「继续」，写完后再点 [📋 复制]","回到网站，把复制的内容贴进框里（分几次就接着贴）→ 点 [生成学习页面]","出现「格式不对」：点 [复制「重新输出」请求] → 发给 ChatGPT → 把新的回答贴过来"]},{"t":"复习","note":"每个课件有 4 个分页","steps":["[总结]：一句一句看。点 [看中文 ▾] 看中文翻译；点蓝色的单词看意思","[总结] 最上面点 [在总结里加上原来的课件幻灯片] → 选 PDF → 每部分上面出现原来的幻灯片（点一下放大）","[考点]：可能考的内容。点一下就跳到总结里的位置","[练习]：先自己用韩语写答案 → 写到的关键词会变绿 → 点 [看模范答案] 对照","[单词]：不认识的点 [不认识]，会放进生词本"]},{"t":"考试信息（에브리타임）","steps":["에브리타임 App → 下面的 [강의실] 或 [강의평] → 搜课名 → 点 [시험 정보] → 长按文字 → 全选 → 复制","网站首页 [考试信息] → 点科目 → [＋ 添加考试信息] → 名称写「期末」→ 粘贴 → [确定]","点 [打开 ChatGPT] → 有课件 PDF 就点 [＋] 一起上传 → 粘贴 → 发送","复制回答 → 回到网站贴进框里 → [看结果]：以前考过的题的模范答案 + 同类型的预测题","不能用에브리타임：问学长学姐、导师，或者把教授说的考试范围写进去"]},{"t":"背单词","steps":["首页 [生词本] → 点科目 → [开始背单词]","点卡片看答案 → 选 [认识] 或 [不认识]（不认识的会再出现）","上面可以换成 [看中文 → 想韩语]，练习写答案时最有用"]},{"t":"备份","note":"很重要","warn":true,"steps":["内容只存在<b>这台手机的这个浏览器</b>里。换手机、换浏览器、清除浏览器记录，内容就没了","点下面的 [保存] → 把文件发给自己（微信/카톡）","新手机：打开这里，点 [恢复] → 选那个文件","课件 PDF 幻灯片不在备份里，换手机后再选一次 PDF"]}]},"ko":{"intro":"내 ChatGPT로 매주 한국어 강의자료를 정리하고, 여기서 복습해요. 가입·로그인은 없어요.","footer":"AI도 틀릴 수 있어요. 이상한 곳은 원본 강의자료와 비교하세요. 모범답안은 이해하고 외우고, 그대로 내지 마세요.<br>이용하면서 어려운 점이나 궁금한 점이 있으면 멘토에게 연락해 주세요 🙂","sections":[{"t":"휴대폰 홈 화면에 놓기","note":"한 번만","steps":["<b>아이폰</b>: 사파리로 사이트 열기 → 화면 맨 아래 가운데 [공유 ⬆] → 아래로 내려 [홈 화면에 추가] → 오른쪽 위 [추가]","<b>안드로이드</b>: 크롬으로 사이트 열기 → 오른쪽 위 [⋮] → [홈 화면에 추가] 또는 [앱 설치]","위챗·카톡 안에서 열었다면: 오른쪽 위 [···] → [브라우저로 열기] 후 위 순서대로","그다음부터 폰의 초록색 「学」 아이콘을 누르면 열려요"]},{"t":"과목 만들고 주차별 강의자료 넣기","steps":["첫 화면 [강의자료 공부] → [＋ 과목 추가] → 과목 이름 쓰기 (예: 사회계층) → [확인]","방금 만든 과목 누르기 → [＋ 강의자료 추가 (몇 주차)] → 숫자 11 쓰기 → [확인] (「11주차」가 돼요)","과목은 「시험정보」「서술형 연습」「단어장」에도 자동으로 생겨요"]},{"t":"ChatGPT로 정리하기","note":"매주 한 번, 약 5분","steps":["「11주차」 화면에서 초록 [ChatGPT 열기] 누르기 (할 말이 자동으로 복사돼요)","ChatGPT 입력칸 왼쪽 [＋] → 이번 주 강의자료 PDF 고르기","입력칸을 길게 눌러 [붙여넣기] → 보내기","다 쓰면 → 답 아래 [📋 복사]","다 못 썼다고 하면: 「继续」라고 보내고, 다 쓰면 다시 [📋 복사]","사이트로 돌아와 칸에 붙여넣기 (여러 번이면 이어서) → [공부 화면 만들기]","「형식이 맞지 않아요」가 뜨면: [「다시 출력」 부탁 복사] → ChatGPT에 보내기 → 새 답 붙여넣기"]},{"t":"복습하기","note":"강의자료마다 탭 4개","steps":["[요약]: 한 문장씩 읽기. [중국어 보기 ▾]로 중국어 번역, 파란 단어를 누르면 뜻","[요약] 맨 위 [요약에 원본 슬라이드 넣기] → PDF 고르기 → 부분마다 원본 슬라이드가 나와요 (누르면 크게)","[시험 포인트]: 시험에 나올 만한 내용. 누르면 요약의 그 위치로 가요","[서술형]: 먼저 한국어로 답 쓰기 → 쓴 키워드는 초록색 → [모범답안 보기]로 비교","[단어]: 모르는 단어는 [몰라요] → 단어장에 들어가요"]},{"t":"시험정보 (에브리타임)","steps":["에브리타임 앱 → 아래 [강의실] 또는 [강의평] → 과목 검색 → [시험 정보] → 글 길게 눌러 전체 선택 → 복사","사이트 첫 화면 [시험정보] → 과목 → [＋ 시험정보 추가] → 이름 「기말고사」 → 붙여넣기 → [확인]","[ChatGPT 열기] → 강의자료 PDF가 있으면 [＋]로 같이 올리기 → 붙여넣기 → 보내기","답 복사 → 사이트 칸에 붙여넣기 → [결과 보기]: 예전에 나온 문제의 모범답안 + 같은 유형 예상 문제","에타를 못 쓰면: 선배·멘토에게 묻거나, 교수님이 말한 시험 범위를 적어 넣어요"]},{"t":"단어 외우기","steps":["첫 화면 [단어장] → 과목 → [단어 외우기 시작]","카드를 눌러 답 보기 → [알아요] 또는 [몰라요] (모르는 건 다시 나와요)","위에서 [뜻 보고 → 한국어 떠올리기]로 바꾸면 답안 쓰기 연습에 가장 좋아요"]},{"t":"백업","note":"중요","warn":true,"steps":["내용은 <b>이 폰의 이 브라우저</b>에만 있어요. 폰·브라우저를 바꾸거나 기록을 지우면 사라져요","아래 [저장] → 파일을 위챗·카톡으로 나에게 보내 두기","새 폰에서: 이 화면의 [되찾기] → 그 파일 고르기","강의자료 PDF 슬라이드는 백업에 안 들어가요. 새 폰에서 PDF만 다시 골라 주세요"]}]}};
+var GUIDE = {"zh":{"intro":"用自己的 ChatGPT 把每周的韩语课件整理好，然后在这里复习。不用注册，不用登录。","footer":"AI 也会写错，奇怪的地方请对照原来的课件。模范答案请自己理解、背诵，不要直接提交。<br>使用中有不明白或不方便的地方，请联系导师 🙂","sections":[{"t":"放到手机主屏幕","note":"只做一次","steps":["<b>iPhone</b>：用 Safari 打开网站 → 点屏幕最下面中间的 [分享 ⬆] → 往下拉，点 [添加到主屏幕] → 点右上角 [添加]","<b>安卓</b>：用 Chrome 打开网站 → 点右上角 [⋮] → 点 [添加到主屏幕] 或 [安装应用]","在微信、카톡里打开的话：先点右上角 [···] → [在浏览器打开]，再做上面的步骤","之后点手机上的绿色 「学」 图标就能打开"]},{"t":"建科目，加每周的课件","steps":["首页点 [课件学习] → [＋ 添加科目] → 写课名（例：사회계층）→ [确定]","点刚建的科目 → [＋ 添加课件（第几周）] → 写数字 11 → [确定]（会变成「11주차」）","科目会自动出现在「考试信息」「论述题练习」「生词本」里"]},{"t":"用 ChatGPT 整理课件","note":"每周一次，约 5 分钟","steps":["在「11주차」页面点绿色 [打开 ChatGPT]（要说的话已经自动复制好了）","ChatGPT 里点输入框左边的 [＋] → 选这周的课件 PDF","长按输入框 → [粘贴] → 点发送","等它写完 → 点回答下面的 [📋 复制]","如果它说没写完：发「继续」，写完后再点 [📋 复制]","回到网站，把复制的内容贴进框里（分几次就接着贴）→ 点 [生成学习页面]","出现「格式不对」：点 [复制「重新输出」请求] → 发给 ChatGPT → 把新的回答贴过来"]},{"t":"复习","note":"每个课件有 4 个分页","steps":["[总结]：一句一句看。点 [看中文 ▾] 看中文翻译；点蓝色的单词看意思","[总结] 最上面点 [在总结里加上原来的课件幻灯片] → 选 PDF → 每部分上面出现原来的幻灯片（点一下放大）","[考点]：可能考的内容。点一下就跳到总结里的位置","[练习]：先自己用韩语写答案 → 写到的关键词会变绿 → 点 [看模范答案] 对照","[单词]：不认识的点 [不认识]，会放进生词本"]},{"t":"考试信息（에브리타임）","steps":["에브리타임 App → 下面的 [강의실] 或 [강의평] → 搜课名 → 点 [시험 정보] → 长按文字 → 全选 → 复制","网站首页 [考试信息] → 点科目 → [＋ 添加考试信息] → 名称写「期末」→ 粘贴 → [确定]","勾选考试范围（哪几周）→ 点 [打开 ChatGPT] → 粘贴 → 发送（整理好的课件内容会一起复制，不用上传 PDF）","复制回答 → 回到网站贴进框里 → [看结果]：以前考过的题的模范答案 + 同类型的预测题","不能用에브리타임：问学长学姐、导师，或者把教授说的考试范围写进去"]},{"t":"背单词","steps":["首页 [生词本] → 点科目 → [开始背单词]","点卡片看答案 → 选 [认识] 或 [不认识]（不认识的会再出现）","上面可以换成 [看中文 → 想韩语]，练习写答案时最有用"]},{"t":"备份","note":"很重要","warn":true,"steps":["内容只存在<b>这台手机的这个浏览器</b>里。换手机、换浏览器、清除浏览器记录，内容就没了","点下面的 [保存] → 把文件发给自己（微信/카톡）","新手机：打开这里，点 [恢复] → 选那个文件","课件 PDF 幻灯片不在备份里，换手机后再选一次 PDF"]}]},"ko":{"intro":"내 ChatGPT로 매주 한국어 강의자료를 정리하고, 여기서 복습해요. 가입·로그인은 없어요.","footer":"AI도 틀릴 수 있어요. 이상한 곳은 원본 강의자료와 비교하세요. 모범답안은 이해하고 외우고, 그대로 내지 마세요.<br>이용하면서 어려운 점이나 궁금한 점이 있으면 멘토에게 연락해 주세요 🙂","sections":[{"t":"휴대폰 홈 화면에 놓기","note":"한 번만","steps":["<b>아이폰</b>: 사파리로 사이트 열기 → 화면 맨 아래 가운데 [공유 ⬆] → 아래로 내려 [홈 화면에 추가] → 오른쪽 위 [추가]","<b>안드로이드</b>: 크롬으로 사이트 열기 → 오른쪽 위 [⋮] → [홈 화면에 추가] 또는 [앱 설치]","위챗·카톡 안에서 열었다면: 오른쪽 위 [···] → [브라우저로 열기] 후 위 순서대로","그다음부터 폰의 초록색 「学」 아이콘을 누르면 열려요"]},{"t":"과목 만들고 주차별 강의자료 넣기","steps":["첫 화면 [강의자료 공부] → [＋ 과목 추가] → 과목 이름 쓰기 (예: 사회계층) → [확인]","방금 만든 과목 누르기 → [＋ 강의자료 추가 (몇 주차)] → 숫자 11 쓰기 → [확인] (「11주차」가 돼요)","과목은 「시험정보」「서술형 연습」「단어장」에도 자동으로 생겨요"]},{"t":"ChatGPT로 정리하기","note":"매주 한 번, 약 5분","steps":["「11주차」 화면에서 초록 [ChatGPT 열기] 누르기 (할 말이 자동으로 복사돼요)","ChatGPT 입력칸 왼쪽 [＋] → 이번 주 강의자료 PDF 고르기","입력칸을 길게 눌러 [붙여넣기] → 보내기","다 쓰면 → 답 아래 [📋 복사]","다 못 썼다고 하면: 「继续」라고 보내고, 다 쓰면 다시 [📋 복사]","사이트로 돌아와 칸에 붙여넣기 (여러 번이면 이어서) → [공부 화면 만들기]","「형식이 맞지 않아요」가 뜨면: [「다시 출력」 부탁 복사] → ChatGPT에 보내기 → 새 답 붙여넣기"]},{"t":"복습하기","note":"강의자료마다 탭 4개","steps":["[요약]: 한 문장씩 읽기. [중국어 보기 ▾]로 중국어 번역, 파란 단어를 누르면 뜻","[요약] 맨 위 [요약에 원본 슬라이드 넣기] → PDF 고르기 → 부분마다 원본 슬라이드가 나와요 (누르면 크게)","[시험 포인트]: 시험에 나올 만한 내용. 누르면 요약의 그 위치로 가요","[서술형]: 먼저 한국어로 답 쓰기 → 쓴 키워드는 초록색 → [모범답안 보기]로 비교","[단어]: 모르는 단어는 [몰라요] → 단어장에 들어가요"]},{"t":"시험정보 (에브리타임)","steps":["에브리타임 앱 → 아래 [강의실] 또는 [강의평] → 과목 검색 → [시험 정보] → 글 길게 눌러 전체 선택 → 복사","사이트 첫 화면 [시험정보] → 과목 → [＋ 시험정보 추가] → 이름 「기말고사」 → 붙여넣기 → [확인]","시험 범위 주차 체크 → [ChatGPT 열기] → 붙여넣기 → 보내기 (정리해 둔 강의자료 내용이 같이 복사돼서 PDF는 안 올려도 돼요)","답 복사 → 사이트 칸에 붙여넣기 → [결과 보기]: 예전에 나온 문제의 모범답안 + 같은 유형 예상 문제","에타를 못 쓰면: 선배·멘토에게 묻거나, 교수님이 말한 시험 범위를 적어 넣어요"]},{"t":"단어 외우기","steps":["첫 화면 [단어장] → 과목 → [단어 외우기 시작]","카드를 눌러 답 보기 → [알아요] 또는 [몰라요] (모르는 건 다시 나와요)","위에서 [뜻 보고 → 한국어 떠올리기]로 바꾸면 답안 쓰기 연습에 가장 좋아요"]},{"t":"백업","note":"중요","warn":true,"steps":["내용은 <b>이 폰의 이 브라우저</b>에만 있어요. 폰·브라우저를 바꾸거나 기록을 지우면 사라져요","아래 [저장] → 파일을 위챗·카톡으로 나에게 보내 두기","새 폰에서: 이 화면의 [되찾기] → 그 파일 고르기","강의자료 PDF 슬라이드는 백업에 안 들어가요. 새 폰에서 PDF만 다시 골라 주세요"]}]}};
 function viewGuide() {
   var G = GUIDE[LANG === "ko" ? "ko" : "zh"];
   var pill = function (x) { return x.replace(/\[([^\]]+)\]/g, '<span class="gb">$1</span>'); };
@@ -809,7 +833,7 @@ function go(v, extra) { S.view = v; for (var k in (extra || {})) S[k] = extra[k]
 
 function viewHome() {
   var nUnk = unknownList("").length;
-  return '<div class="top"><span class="icon-btn"></span><h1>' + T("课件学习助手") + '</h1><span class="icon-btn"></span></div><div class="homec">' + installCard() +
+  return '<div class="homec">' + installCard() +
     '<div class="grid">' + ["mat", "exam", "write", "words"].map(function (k) {
       var f = FEATS[k];
       return '<button class="tile" data-act="openFeat" data-f="' + k + '"><div class="ti" style="background:' + f.color + '">' + f.icon + '</div><b>' + T(f.name) + (k === "words" && nUnk ? " (" + nUnk + ")" : "") + '</b><span>' + T(f.desc) + '</span></button>';
@@ -1016,12 +1040,24 @@ function viewExamDetail(x) {
       (n ? '<div class="card"><div class="row" style="margin:0"><button class="btn btn-g" data-act="study" data-id="' + S.id + '">🃏 ' + T("背这些答案里的单词") + ' (' + n + ')</button></div>' +
         '<div class="ai-links"><a href="#" data-act="examWords">' + T("先挑出不认识的单词") + ' ›</a></div></div>' : "") +
       (S.examWords ? viewItemWords(S.id, x.data) : "") +
-      '<div class="card"><details><summary>' + T("重新让 ChatGPT 写") + ' ›</summary>' + askSteps("exam", "examBox", "看结果", false) + errBox(x.examError) + '</div></details></div>';
+      '<div class="card"><details><summary>' + T("重新让 ChatGPT 写") + ' ›</summary>' + askSteps("exam", "examBox", "看结果", examPicked(x).length ? "skip" : true) + errBox(x.examError) + '</div></details></div>';
   }
-  return head +
+  return head + examRange(x) +
     '<div class="card" style="background:var(--tip);color:var(--tip-ink)"><b>' + T("你会得到") + '</b>：' +
       T("考试信息里那道题的模范答案 · 同类型的预测题和模范答案 · 答案里要会写的单词") + '</div>' +
-    askSteps("exam", "examBox", "看结果", false) + errBox(x.examError) + '</div>';
+    askSteps("exam", "examBox", "看结果", examPicked(x).length ? "skip" : true) + errBox(x.examError) + '</div>';
+}
+function examRange(x) {
+  var all = examWeeks(x), picked = examPicked(x);
+  if (!all.length) return '<div class="card" style="background:var(--tip);color:var(--tip-ink)">' +
+    T("这门课还没有整理好的课件。先在「课件学习」里整理考试范围的课件，模范答案会根据课件内容来写。现在就做的话，请在 ChatGPT 里点「＋」上传课件 PDF。") + '</div>';
+  var len = examMaterial(x).length;
+  return '<div class="card"><h3>' + T("考试范围：用哪几周的课件写答案？") + '</h3>' +
+    all.map(function (id) { var it = get(id), on = picked.indexOf(id) >= 0;
+      return '<label class="wk"><input type="checkbox" data-act="examWeek" data-id="' + id + '"' + (on ? ' checked' : '') + '> ' + esc(it.week || "") + ' <span class="hint">' + esc((it.data && it.data.title) || "") + '</span></label>'; }).join("") +
+    '<p class="hint" style="margin:6px 0 0">' + T("选中的课件内容会和考试信息一起复制给 ChatGPT，不用再上传 PDF。") + '</p>' +
+    (len > 30000 ? '<p class="hint" style="color:var(--red,#d33);margin:4px 0 0">' + T("内容太长，ChatGPT 可能读不完。只选考试范围的几周。") + '</p>' : "") +
+    (picked.length ? "" : '<p class="hint" style="color:var(--red,#d33);margin:4px 0 0">' + T("至少选一周") + '</p>') + '</div>';
 }
 
 function viewEta() {
@@ -1241,6 +1277,11 @@ var ACT = {
   },
   subjMenu: function () { ACT.rowMenu({ getAttribute: function (n) { return n === "data-kind" ? "subj" : S.sid; } }); },
   itemMenu: function () { ACT.rowMenu({ getAttribute: function (n) { return n === "data-kind" ? "item" : S.id; } }); },
+  examWeek: function (el) {
+    var x = cur(), id = el.getAttribute("data-id"), list = examPicked(x).slice(), i = list.indexOf(id);
+    if (el.checked && i < 0) list.push(id); if (!el.checked && i >= 0) list.splice(i, 1);
+    x.weeks = list; save(); render();
+  },
   examMenu: function () { ACT.rowMenu({ getAttribute: function (n) { return n === "data-kind" ? "exam" : S.id; } }); },
   renameAny: function () { sheet('<h3>' + T("改名") + '</h3><input class="inp" id="newName" value="' + esc(nameOf(S.mk, S.mid)) + '">' + sheetBtns("saveRenameAny")); },
   saveRenameAny: function () {
@@ -1287,7 +1328,7 @@ document.addEventListener("click", function (e) {
   if (!el) return;
   var a = el.getAttribute("data-act"), fn = ACT[a];
   if (!fn) return;
-  if (a !== "copyGo" && a !== "copyReview") e.preventDefault();     // 这两个是链接：复制后照常打开ChatGPT
+  if (a !== "copyGo" && a !== "copyReview" && a !== "examWeek") e.preventDefault();     // 这两个是链接：复制后照常打开ChatGPT
   fn(el);
 });
 document.addEventListener("input", function (e) {
