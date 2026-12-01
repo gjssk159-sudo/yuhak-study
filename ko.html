@@ -143,6 +143,10 @@
   .lk b { display:block; font-size:16px; color:var(--ink); }
   .lk.on { background:var(--green); color:#fff; }
   .lk.on b { color:#fff; }
+  .bk { display:flex; align-items:center; gap:8px; padding:10px 12px; }
+  .bk span { flex:1; min-width:0; font-size:14px; color:var(--sub); }
+  .bk .btn { width:auto; flex:0 0 auto; min-height:34px; padding:0 14px; font-size:14px; }
+  .guide-link { display:block; margin:0 0 12px; padding:12px 14px; border-radius:12px; background:var(--card); color:var(--green); font-weight:600; text-decoration:none; }
   .inst { display:flex; align-items:center; gap:10px; }
   .inst span { display:block; font-size:13px; color:var(--sub); }
   .go { margin-top:6px; font-size:13px; color:var(--blue); }
@@ -417,7 +421,9 @@ var KO = {
   "个科目": "개 과목",
   "现在这台手机里的内容会被换成文件里的内容。": "지금 이 폰의 내용이 파일의 내용으로 바뀌어요.",
   "恢复": "되찾기",
-  "这不是学习助手的备份文件": "학습 도우미 백업 파일이 아니에요"
+  "这不是学习助手的备份文件": "학습 도우미 백업 파일이 아니에요",
+  "使用说明（第一次用请先看）": "사용 설명 (처음이면 먼저 보세요)",
+  "换手机前先备份": "폰 바꾸기 전에 백업"
 };
 function T(s) { return LANG === "ko" && KO[s] ? KO[s] : s; }
 
@@ -766,14 +772,14 @@ function go(v, extra) { S.view = v; for (var k in (extra || {})) S[k] = extra[k]
 function viewHome() {
   var nUnk = unknownList("").length;
   return '<div class="top"><span class="icon-btn"></span><h1>' + T("课件学习助手") + '</h1><span class="icon-btn"></span></div>' +
-    '<div class="hero"><p>' + T("把韩语课件变成：双语总结 + 考点 + 单词 + 论述题练习") + '</p></div>' + installCard() +
+    '<a class="guide-link" href="' + (LANG === "ko" ? "guide-ko.html" : "guide.html") + '">📖 ' + T("使用说明（第一次用请先看）") + ' ›</a>' + installCard() +
     '<div class="grid">' + ["mat", "exam", "write", "words"].map(function (k) {
       var f = FEATS[k];
       return '<button class="tile" data-act="openFeat" data-f="' + k + '"><div class="ti" style="background:' + f.color + '">' + f.icon + '</div><b>' + T(f.name) + (k === "words" && nUnk ? " (" + nUnk + ")" : "") + '</b><span>' + T(f.desc) + '</span></button>';
     }).join("") +
     '<button class="tile wide" data-act="nav" data-to="plan"><div class="ti" style="background:var(--c5)">🗓</div><div><b>' + T("考试准备") + '</b><span>' + T("两周计划 · 题型 · 考试当天") + '</span></div></button></div>' +
-    '<div class="card"><b>💾 ' + T("备份我的学习内容") + '</b><p class="hint" style="margin:4px 0 10px">' + T("内容只存在这台手机的浏览器里。换手机或清除浏览器记录前，先保存成文件。") + '</p>' +
-      '<div class="row" style="margin:0"><button class="btn btn-w btn-sm" data-act="backup">' + T("保存成文件") + '</button><button class="btn btn-w btn-sm" data-act="restorePick">' + T("从文件恢复") + '</button></div>' +
+    '<div class="card bk"><span>💾 ' + T("换手机前先备份") + '</span>' +
+      '<button class="btn btn-w btn-sm" data-act="backup">' + T("保存") + '</button><button class="btn btn-w btn-sm" data-act="restorePick">' + T("恢复") + '</button>' +
       '<input type="file" id="restoreFile" accept=".json,application/json" hidden></div>' +
     '<p class="hint" style="text-align:center">' + T("使用中有不明白或不方便的地方，请联系导师。") + '</p>';
 }
