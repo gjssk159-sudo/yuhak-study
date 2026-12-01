@@ -30,6 +30,11 @@
   #app { max-width:520px; margin:0 auto; min-height:100vh; padding-bottom:96px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
   button { font:inherit; border:0; cursor:pointer; }
   textarea, input, select { font:inherit; color:var(--ink); }
+  /* 아이폰: 입력칸 글자가 16px보다 작으면 누를 때마다 화면이 확대된다 → 모든 입력칸 16px 이상 */
+  textarea, input, select, .inp { font-size:16px !important; }
+  /* 버튼·카드를 빠르게 두 번 눌러도 확대되지 않게 */
+  html, body, button, a, .item, .tile, .card { touch-action:manipulation; }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
   :focus-visible { outline:2px solid var(--green); outline-offset:2px; }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 
