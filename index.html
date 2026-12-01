@@ -1,0 +1,1207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>课件学习助手</title>
+<style>
+  /* 微信/支付宝式：灰底、首页功能宫格、白卡片、绿色主按钮；考点用黄色标记 */
+  :root {
+    --green:#07C160; --green-d:#06AD56; --on-green:#FFFFFF; --bg:#EDEDED; --card:#FFFFFF; --ink:#191919; --sub:#7A7A7A;
+    --line:#E5E5E5; --soft:#F5F5F5; --red:#E64340; --blue:#576B95; --tip:#FFF7E6; --tip-ink:#8A5A00;
+    --hl:#FFF3C4; --hl-line:#F5C242; --word:#1F6FEB; --word-bg:#EAF2FF; --known:#E8F8EF;
+    --c1:#07C160; --c2:#FA9D3B; --c3:#10AEFF; --c4:#7D61F5; --c5:#2BC4B6;
+    --toast:rgba(0,0,0,.78); --mask:rgba(0,0,0,.5);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg:#111111; --card:#1E1E1E; --ink:#E8E8E8; --sub:#9A9A9A; --line:#2C2C2C; --soft:#262626; --tip:#2E2615; --tip-ink:#E8C77A; --blue:#8FA3CC; --red:#FA6A67; --hl:#3A3117; --hl-line:#B8902A; --word:#7FB0FF; --word-bg:#1B2A42; --known:#173326; color-scheme:dark; }
+  }
+  :root[data-theme="dark"] { --bg:#111111; --card:#1E1E1E; --ink:#E8E8E8; --sub:#9A9A9A; --line:#2C2C2C; --soft:#262626; --tip:#2E2615; --tip-ink:#E8C77A; --blue:#8FA3CC; --red:#FA6A67; --hl:#3A3117; --hl-line:#B8902A; --word:#7FB0FF; --word-bg:#1B2A42; --known:#173326; color-scheme:dark; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 -apple-system,"PingFang SC","Microsoft YaHei","Malgun Gothic",sans-serif; }
+  body::before { content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:10; background:var(--bg); }
+  #app { max-width:520px; margin:0 auto; min-height:100vh; padding-bottom:96px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  button { font:inherit; border:0; cursor:pointer; }
+  textarea, input, select { font:inherit; color:var(--ink); }
+  :focus-visible { outline:2px solid var(--green); outline-offset:2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+
+  .top { position:sticky; top:env(safe-area-inset-top, 0px); z-index:5; background:var(--bg); display:flex; align-items:center; height:52px; margin:0 -8px; }
+  .top h1 { flex:1; text-align:center; font-size:17px; font-weight:600; margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .icon-btn { width:44px; height:44px; background:none; color:var(--ink); font-size:22px; border-radius:8px; }
+
+  .hero { padding:4px 4px 14px; }
+  .hero p { color:var(--sub); margin:0; font-size:14px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px; }
+  .tile { background:var(--card); border-radius:14px; padding:14px; text-align:left; display:flex; flex-direction:column; gap:6px; min-height:108px; color:var(--ink); }
+  .tile.wide { grid-column:1 / -1; flex-direction:row; align-items:center; min-height:0; }
+  .tile .ti { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:21px; color:#fff; flex:0 0 40px; }
+  .tile b { font-size:16px; display:block; }
+  .tile span { font-size:12px; color:var(--sub); line-height:1.4; }
+  .sec-title { font-size:14px; color:var(--sub); margin:4px 4px 8px; }
+
+  .list { background:var(--card); border-radius:12px; overflow:hidden; margin-bottom:12px; }
+  .item { display:flex; align-items:center; gap:12px; padding:14px 16px; border-top:1px solid var(--line); cursor:pointer; }
+  .item:first-child { border-top:0; }
+  .item .ic { width:40px; height:40px; border-radius:10px; color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; flex:0 0 40px; }
+  .item .tx { flex:1; min-width:0; }
+  .item .nm { font-size:16px; font-weight:500; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .item .ds { font-size:13px; color:var(--sub); }
+  .item .arrow { color:var(--sub); font-size:20px; }
+  .more { flex:0 0 40px; width:40px; height:40px; margin-right:-10px; background:none; color:var(--sub); font-size:22px; font-weight:700; border-radius:8px; }
+  .more:active { background:var(--soft); }
+  .empty { text-align:center; padding:28px 16px; color:var(--sub); background:var(--card); border-radius:12px; margin-bottom:12px; }
+  .empty .big { font-size:40px; }
+
+  .card { background:var(--card); border-radius:12px; padding:16px; margin-bottom:12px; }
+  .card h3 { margin:0 0 8px; font-size:17px; }
+  .hint { color:var(--sub); font-size:14px; margin:0 0 10px; }
+  .badge { display:inline-block; width:22px; height:22px; line-height:22px; text-align:center; border-radius:50%; background:var(--green); color:#fff; font-size:13px; margin-right:6px; vertical-align:1px; }
+  .btn { display:flex; align-items:center; justify-content:center; width:100%; min-height:48px; border-radius:8px; font-size:17px; font-weight:600; text-decoration:none; padding:0 12px; }
+  .btn-g { background:var(--green); color:var(--on-green); }
+  .btn-g:active { background:var(--green-d); }
+  .btn-w { background:var(--soft); color:var(--green); }
+  .btn-r { background:var(--soft); color:var(--red); }
+  .btn-sm { min-height:38px; font-size:15px; font-weight:500; }
+  .row { display:flex; gap:8px; margin-top:10px; }
+  .row .btn { flex:1; }
+  .ai-links { margin-top:10px; font-size:13px; color:var(--sub); text-align:center; }
+  .ai-links a { color:var(--blue); text-decoration:none; margin:0 6px; }
+  textarea, .inp, select { width:100%; border:1px solid var(--line); border-radius:8px; background:var(--soft); padding:12px; font-size:15px; outline:none; }
+  textarea:focus, .inp:focus { border-color:var(--green); }
+  textarea { min-height:120px; resize:vertical; display:block; }
+  textarea.short { min-height:84px; }
+  .lbl { font-size:14px; color:var(--sub); margin:12px 0 6px; display:block; }
+  .lbl.first { margin-top:0; }
+  .tip { background:var(--tip); color:var(--tip-ink); border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:12px; }
+  .err { background:var(--soft); border:1px solid var(--red); color:var(--red); border-radius:8px; padding:10px 12px; font-size:14px; margin-top:10px; }
+  details { font-size:14px; }
+  summary { color:var(--blue); cursor:pointer; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  details[open] summary { margin-bottom:8px; }
+  .guide { padding-left:20px; margin:0; }
+  .guide li { margin:6px 0; }
+  .tbl { width:100%; border-collapse:collapse; font-size:15px; }
+  .tbl td { border-top:1px solid var(--line); padding:8px 4px; vertical-align:top; }
+  .tbl tr:first-child td { border-top:0; }
+  .tbl td:first-child { font-weight:600; width:52%; }
+  .chk label { display:flex; gap:8px; align-items:flex-start; padding:6px 0; border-top:1px solid var(--line); cursor:pointer; }
+  .chk label:first-child { border-top:0; }
+  .chk input { width:18px; height:18px; margin-top:3px; accent-color:var(--green); flex:0 0 18px; }
+
+  /* 课件里面的分页标签 */
+  .tabs { position:sticky; top:calc(52px + env(safe-area-inset-top, 0px)); z-index:4; background:var(--bg); display:flex; gap:6px; padding:0 0 10px; }
+  .tabs button { flex:1; height:38px; border-radius:19px; background:var(--card); color:var(--sub); font-size:14px; }
+  .tabs button.on { background:var(--green); color:#fff; font-weight:600; }
+  .seg { display:flex; background:var(--soft); border-radius:8px; padding:3px; margin-bottom:12px; }
+  .seg button { flex:1; background:none; color:var(--sub); height:32px; border-radius:6px; font-size:14px; }
+  .seg button.on { background:var(--card); color:var(--ink); font-weight:600; }
+
+  .one { font-size:17px; font-weight:600; margin:0 0 4px; }
+  .sec { border-radius:12px; background:var(--card); padding:18px 18px; margin-bottom:18px; }
+  .sents { margin:0; padding-left:18px; }
+  .sents li { margin:0 0 10px; line-height:1.8; font-size:16px; }
+  .sents li::marker { color:var(--line); }
+  .sents.zh-s li { font-size:15px; color:var(--ink); line-height:1.75; }
+  .zh-btn { margin:2px 0 0; padding:6px 12px; border-radius:16px; background:var(--soft); color:var(--blue); font-size:14px; }
+  .zh-box { margin-top:10px; padding:12px 14px 4px; border-radius:10px; background:var(--soft); }
+  .sec.exam .zh-box, .sec.exam .zh-btn { background:var(--card); }
+  .sec h4 { font-size:17px; margin-bottom:10px; }
+  .sq { margin:0 0 12px !important; padding:10px 12px; border-radius:8px; background:var(--soft); }
+  .sec.exam .sq { background:var(--card); }
+  .sec.exam { background:var(--hl); box-shadow:inset 4px 0 0 var(--hl-line); }
+  .sec h4 { margin:0 0 6px; font-size:16px; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .pg { font-size:12px; color:var(--sub); font-weight:400; }
+  .star { font-size:12px; color:var(--tip-ink); background:var(--card); border:1px solid var(--hl-line); border-radius:10px; padding:0 8px; font-weight:600; }
+  .ko { margin:0; }
+  .zh { margin:6px 0 0; color:var(--sub); font-size:15px; }
+  .why { margin:8px 0 0; font-size:13px; color:var(--tip-ink); }
+  .sq { margin:0 0 8px; font-weight:600; font-size:15px; }
+  .sec { scroll-margin-top:calc(110px + env(safe-area-inset-top, 0px)); transition:box-shadow .3s; }
+  .sec.flash { box-shadow:0 0 0 3px var(--hl-line); }
+  .slides { display:flex; flex-direction:column; gap:6px; margin:4px 0 10px; }
+  .slide { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:var(--soft); border:1px solid var(--line); border-radius:8px; cursor:zoom-in; }
+  .pick { display:flex; flex-direction:column; gap:4px; cursor:pointer; color:var(--ink); }
+  .pick span { font-size:13px; color:var(--sub); }
+  #zoom { position:fixed; inset:0; z-index:25; background:rgba(0,0,0,.88); display:none; align-items:center; justify-content:center; padding:max(16px, env(safe-area-inset-left, 0px)); }
+  #zoom.show { display:flex; }
+  #zoom img { max-width:100%; max-height:100%; border-radius:6px; background:#fff; }
+  .links { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:0 0 12px; }
+  .lk { background:var(--card); color:var(--sub); border-radius:10px; padding:8px 2px; font-size:12px; line-height:1.4; }
+  .lk b { display:block; font-size:16px; color:var(--ink); }
+  .lk.on { background:var(--green); color:#fff; }
+  .lk.on b { color:#fff; }
+  .go { margin-top:6px; font-size:13px; color:var(--blue); }
+  .sq .zh { font-weight:400; }
+  .nums { margin-top:10px; padding:10px 12px; border-radius:8px; background:var(--soft); font-size:15px; }
+  .sec.exam .nums { background:var(--card); }
+  .nums b { display:block; font-size:13px; color:var(--sub); margin-bottom:4px; }
+  .num { padding:4px 0; border-top:1px solid var(--line); }
+  .num:first-of-type { border-top:0; }
+  .nx { margin:10px 0 0; font-size:14px; color:var(--blue); }
+  .flow { padding-left:22px; margin:0; }
+  .flow li { margin:8px 0; }
+  .pr { padding:8px 0; border-top:1px solid var(--line); }
+  .pr:first-of-type { border-top:0; padding-top:0; }
+  .w { color:var(--word); background:var(--word-bg); border-radius:4px; padding:0 2px; cursor:pointer; }
+  .w.unk { box-shadow:inset 0 -2px 0 var(--red); }
+
+  .pt { display:flex; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+  .pt:first-child { border-top:0; padding-top:0; }
+  .pt .n { flex:0 0 24px; height:24px; border-radius:50%; background:var(--hl-line); color:#fff; font-size:13px; text-align:center; line-height:24px; font-weight:600; }
+
+  .q { font-size:16px; font-weight:600; margin:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 0; }
+  .chip { font-size:13px; border-radius:12px; padding:2px 10px; background:var(--soft); color:var(--sub); }
+  .chip.hit { background:var(--known); color:var(--green); font-weight:600; }
+  .model { margin-top:10px; padding:12px; border-radius:8px; background:var(--soft); }
+
+  .wrow { display:flex; gap:10px; align-items:flex-start; padding:12px 0; border-top:1px solid var(--line); }
+  .wrow:first-child { border-top:0; padding-top:0; }
+  .wrow .tx { flex:1; min-width:0; }
+  .wrow b { font-size:17px; }
+  .wrow .m { color:var(--green); font-weight:600; margin-left:6px; }
+  .wrow .e { color:var(--sub); font-size:14px; margin-top:2px; }
+  .mark { flex:0 0 auto; border-radius:16px; padding:4px 12px; font-size:13px; background:var(--soft); color:var(--sub); }
+  .mark.on { background:var(--red); color:#fff; }
+
+  .bottom { position:fixed; left:0; right:0; bottom:0; z-index:6; background:var(--card); border-top:1px solid var(--line); padding:10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+  .bottom .in { max-width:488px; margin:0 auto; display:flex; gap:8px; }
+
+  #toast { position:fixed; left:50%; top:40%; transform:translate(-50%,-50%); background:var(--toast); color:#fff; padding:14px 20px; border-radius:10px; font-size:15px; z-index:30; display:none; text-align:center; min-width:120px; }
+  #toast .tk { font-size:28px; display:block; }
+  .mask { position:fixed; inset:0; background:var(--mask); z-index:15; display:none; align-items:flex-end; justify-content:center; }
+  .mask.show { display:flex; }
+  .sheet { background:var(--card); width:100%; max-width:520px; max-height:85vh; overflow:auto; border-radius:16px 16px 0 0; padding:20px 16px calc(16px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; gap:8px; }
+  .sheet h3 { margin:0 0 4px; text-align:center; font-size:17px; }
+  .wd-big { font-size:28px; font-weight:700; text-align:center; }
+  .wd-zh { font-size:20px; color:var(--green); font-weight:600; text-align:center; }
+  .wd-e { color:var(--ink); font-size:15px; }
+  .wd-x { color:var(--sub); font-size:14px; background:var(--soft); border-radius:8px; padding:8px 10px; }
+
+  #fc { position:fixed; inset:0; background:var(--bg); z-index:12; display:none; flex-direction:column; padding-top:env(safe-area-inset-top, 0px); }
+  #fc.show { display:flex; }
+  .fc-top { display:flex; align-items:center; gap:8px; padding:8px 12px; max-width:520px; width:100%; margin:0 auto; }
+  .bar { flex:1; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--green); width:0; transition:width .3s; }
+  .fc-num { font-size:13px; color:var(--sub); min-width:48px; text-align:right; }
+  #fc .seg { max-width:496px; width:calc(100% - 24px); margin:4px auto 0; }
+  .fc-card { flex:1; max-width:496px; width:calc(100% - 24px); margin:12px auto; background:var(--card); border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; cursor:pointer; }
+  .fc-word { font-size:34px; font-weight:700; word-break:keep-all; }
+  .fc-tap { color:var(--sub); font-size:14px; margin-top:24px; }
+  .fc-ans { display:none; margin-top:20px; }
+  .fc-ans .m { font-size:24px; color:var(--green); font-weight:600; }
+  .fc-ans .e { color:var(--sub); margin-top:8px; font-size:15px; }
+  .fc-btns { display:flex; gap:12px; max-width:496px; width:calc(100% - 24px); margin:0 auto; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .fc-btns .btn { flex:1; min-height:56px; }
+  .btn-no { background:var(--card); color:var(--red); border:1px solid var(--red) !important; }
+  #copyArea { position:fixed; left:-9999px; top:0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="zoom" data-act="unzoom"><img id="zoomImg" alt=""></div>
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div id="fc">
+  <div class="fc-top">
+    <button class="icon-btn" data-act="fcClose" id="fcX">✕</button>
+    <div class="bar"><i id="fcBar"></i></div>
+    <span class="fc-num" id="fcNum"></span>
+  </div>
+  <div class="seg"><button data-act="fcDir" data-d="kz" class="on" id="dKZ"></button><button data-act="fcDir" data-d="zk" id="dZK"></button></div>
+  <div class="fc-card" data-act="fcFlip">
+    <div class="fc-word" id="fcWord"></div>
+    <div class="fc-ans" id="fcAns"></div>
+    <div class="fc-tap" id="fcTap"></div>
+  </div>
+  <div class="fc-btns" id="fcBtns"></div>
+</div>
+<textarea id="copyArea" aria-hidden="true"></textarea>
+
+<script>
+// 화면 글자: 학생용은 중국어(zh). 한국어판은 이 줄만 "ko"로 바꿔서 만든다
+var LANG = "zh";
+var KO = {
+  "课件学习助手": "강의자료 공부 도우미", "把韩语课件变成：双语总结 + 考点 + 单词 + 论述题练习": "한국어 강의자료를 → 두 언어 요약 + 시험 포인트 + 단어 + 서술형 연습으로",
+  "课件学习": "강의자료 공부", "双语总结 · 考点 · 点单词看意思": "두 언어 요약 · 시험 포인트 · 단어 눌러 뜻 보기",
+  "考试信息": "시험정보", "에브리타임怎么看 + 登记考试信息": "에타 보는 법 + 시험정보 등록",
+  "论述题练习": "서술형 연습", "自己写 → 对照模范答案": "직접 쓰기 → 모범답안과 비교",
+  "生词本": "단어장", "不认识的单词都在这里": "모르는 단어가 모두 여기에",
+  "考试准备": "시험 준비 안내", "两周计划 · 题型 · 考试当天": "2주 계획 · 문제 유형 · 시험 당일",
+  "我的课件": "내 강의자료", "示例": "예시", "返回": "뒤로", "更多": "더보기",
+  "＋ 添加课件": "＋ 강의자료 추가", "课件名称": "강의자료 이름", "例：사회계층 11주차": "예: 사회계층 11주차", "确定": "확인", "取消": "취소", "请写名称": "이름을 써 주세요",
+  "删除": "삭제", "删除后不能恢复": "삭제하면 되돌릴 수 없어요", "已删除": "삭제했어요", "重新粘贴ChatGPT的回答": "ChatGPT 답 다시 붙여넣기",
+  "已复制，去ChatGPT粘贴": "복사했어요. ChatGPT에 붙여넣으세요", "复制请求，打开 ChatGPT": "부탁 글 복사하고 ChatGPT 열기", "用别的AI：": "다른 AI:", "只复制": "복사만",
+  "两步就好": "두 단계면 돼요", "发给ChatGPT": "ChatGPT에 보내기", "在 ChatGPT 里先点「＋」上传课件 PDF，再粘贴": "ChatGPT에서 먼저 「＋」로 자료 PDF를 올리고 붙여넣기",
+  "把ChatGPT的回答贴到这里": "ChatGPT 답을 여기에 붙여넣기", "ChatGPT回答完后，点回答下面的「复制」按钮，全部贴在这里": "ChatGPT가 다 쓰면, 답 아래 「복사」 버튼을 눌러 전부 붙여넣기",
+  "生成学习页面": "공부 화면 만들기", "已生成": "만들었어요",
+  "格式不对，没能读出来。点下面的按钮，复制「重新输出」请求发给ChatGPT，再把新的回答贴过来。": "형식이 맞지 않아 읽지 못했어요. 아래 버튼으로 「다시 출력」 부탁을 복사해 ChatGPT에 보내고, 새 답을 붙여넣으세요.",
+  "复制「重新输出」请求": "「다시 출력」 부탁 복사",
+  "总结": "요약", "考点": "시험 포인트", "练习": "서술형", "单词": "단어",
+  "双语": "두 언어", "只看韩语": "한국어만", "只看中文": "중국어만",
+  "⭐ 考点": "⭐ 시험 포인트", "点蓝色的单词，可以看意思": "파란 단어를 누르면 뜻이 나와요",
+  "可能考的内容": "시험에 나올 만한 내용", "考试信息（에브리타임、学长学姐、教授说的）": "시험정보(에타·선배·교수님 말)",
+  "还没有考试信息": "아직 시험정보가 없어요", "登记考试信息": "시험정보 등록", "修改考试信息": "시험정보 수정",
+  "有了考试信息，可以让ChatGPT按考试信息重新出题": "시험정보가 있으면 ChatGPT에게 거기에 맞춰 문제를 다시 내 달라고 할 수 있어요",
+  "按考试信息重新出题": "시험정보로 문제 다시 받기", "把新回答贴到这里": "새 답을 여기에 붙여넣기", "更新考点和题目": "시험 포인트·문제 바꾸기", "已更新": "바꿨어요",
+  "自己先写，再看模范答案": "먼저 써 보고, 모범답안을 보세요", "写你的答案（韩语）": "내 답 쓰기(한국어)", "关键词": "키워드",
+  "看模范答案": "모범답안 보기", "收起模范答案": "모범답안 접기", "让ChatGPT批改": "ChatGPT에게 첨삭 받기",
+  "点「不认识」，加入生词本": "「몰라요」를 누르면 단어장에 들어가요", "不认识": "몰라요", "已加入": "넣었음",
+  "加入生词本": "단어장에 넣기", "从生词本删除": "단어장에서 빼기", "例句": "예문",
+  "生词本是空的": "단어장이 비어 있어요", "在课件里点单词 →「不认识」，就会出现在这里": "강의자료에서 단어를 눌러 「몰라요」를 고르면 여기에 나와요",
+  "开始背单词": "단어 외우기 시작", "来自": "출처",
+  "还没有课件": "아직 강의자료가 없어요", "还没有题目": "아직 문제가 없어요", "先在「课件学习」里生成学习页面": "먼저 「강의자료 공부」에서 공부 화면을 만드세요",
+  "看韩语 → 想中文": "한국어 보고 → 뜻 떠올리기", "看中文 → 想韩语": "뜻 보고 → 한국어 떠올리기", "点击卡片看答案": "카드를 누르면 답이 보여요",
+  "认识": "알아요", "全部记住了！": "모두 외웠어요!", "共": "모두", "个单词": "개 단어", "再来一次": "한 번 더", "完成": "완료",
+  "第一步：在에브리타임找到考试信息": "1단계: 에브리타임에서 시험정보 찾기", "에브리타임 App → 下面的「강의실」或「강의평」": "에브리타임 앱 → 아래 「강의실」 또는 「강의평」",
+  "搜索课程名或教授名 → 进入这门课": "과목명이나 교수님 이름 검색 → 과목 들어가기", "点「시험 정보」，看以前学生写的考试信息": "「시험 정보」를 눌러 예전 학생들이 쓴 정보 보기",
+  "一般要先自己写课程评价或考试信息，才能看别人的（以App规则为准）": "보통 내가 먼저 강의평이나 시험정보를 써야 남의 것을 볼 수 있어요(앱 규칙 확인)",
+  "第二步：复制下来，登记到课件里": "2단계: 복사해서 강의자료에 등록", "选一份课件": "강의자료 고르기", "先添加课件": "먼저 강의자료를 추가하세요",
+  "不能用에브리타임？（例如未成年）": "에브리타임을 못 쓰나요? (예: 미성년자)", "请学长学姐或导师帮忙看，告诉你考试信息": "선배나 멘토에게 대신 봐 달라고 부탁하기",
+  "看课程大纲（강의계획서）：考试时间、范围、成绩比例": "강의계획서 보기: 시험 날짜, 범위, 성적 비율", "上课时教授说「중요합니다」「시험에 나옵니다」，马上记下来": "교수님이 「중요합니다」「시험에 나옵니다」라고 하면 바로 적기",
+  "问教授的韩语句子（点一下就复制）": "교수님께 묻는 문장(누르면 복사)", "已登记考试信息的课件": "시험정보가 등록된 강의자료", "已登记": "등록됨", "未登记": "미등록",
+  "考前两周计划": "시험 2주 전 계획", "做完就打勾": "한 일은 체크", "看懂考试题目": "시험 문제 말 이해하기", "考试当天": "시험 당일",
+  "先看完全部题目，分配时间": "문제를 다 보고 시간 나누기", "在题目的关键词下面画线": "문제 핵심어에 밑줄", "先在空白处写关键词，再开始写": "여백에 키워드부터 적고 쓰기",
+  "按「定义 → 说明 → 例子 → 总结」写": "「정의 → 설명 → 예시 → 정리」 순서로", "不会的题也不要空着，写上知道的关键词": "몰라도 비우지 말고 아는 키워드 쓰기",
+  "这是复习工具。AI写的内容请自己理解、背诵，不要直接提交。": "공부용 도구예요. AI 글은 이해하고 외우고, 그대로 내지 마세요.",
+  "这是示例课件，看看整理好的样子，也可以随便点点": "예시 강의자료예요. 잘 정리된 모습을 보고, 마음껏 눌러 보세요", "道题": "문제", "个考点": "포인트",
+  "已写": "작성함", "未生成": "아직 안 만듦",
+  "整节课的思路": "수업 전체 흐름",
+  "数字说明什么": "숫자가 보여 주는 것",
+  "韩国的说法和例子": "한국 표현과 예시",
+  "容易弄错的地方": "헷갈리기 쉬운 점",
+  "第二步：把看到的考试信息存到这里": "2단계: 본 시험정보를 이 사이트에 저장하기",
+  "在에브리타임里，长按考试信息的文字 → 全选 → 复制": "에브리타임에서 시험정보 글을 길게 눌러 → 전체 선택 → 복사",
+  "在下面点这门课的课件（还没有就先添加课件）": "아래에서 그 과목의 강의자료를 누르기 (없으면 먼저 강의자료 추가)",
+  "点「登记考试信息」，把复制的文字粘贴进去 → 确定": "「시험정보 등록」을 누르고 복사한 글을 붙여넣기 → 확인",
+  "登记以后，这份课件的「考点」里会有「按考试信息重新出题」，ChatGPT 会按以前考过的题型帮你出题。": "등록하면 그 강의자료의 「시험 포인트」 탭에 「시험정보로 문제 다시 받기」가 생겨요. ChatGPT가 예전에 나온 문제 유형에 맞춰 문제를 내 줘요.",
+  "这样得到的信息，也可以用上面同样的方法登记。": "이렇게 얻은 정보도 위와 같은 방법으로 등록하면 돼요.",
+  "ChatGPT说没写完（例如「我先整理到第7页」）？就给它发「继续」，直到写完。每一次的回答都复制，接着贴在下面同一个框里。": "ChatGPT가 다 못 썼다고 하나요? (예: 「7쪽까지 먼저 정리했어요」) 그러면 「继续(계속)」를 보내 끝까지 쓰게 하세요. 매번 받은 답을 모두 복사해서 아래 같은 칸에 이어 붙이세요.",
+  "点考点，跳到总结里的位置": "포인트를 누르면 요약의 그 부분으로 가요",
+  "在总结里看": "요약에서 보기",
+  "这门课已经有考试信息": "이 과목은 시험정보가 등록돼 있어요",
+  "，下面的考点和题目是按考试信息出的": ". 아래 포인트와 문제는 시험정보에 맞춰 나온 거예요",
+  "去看考试信息": "시험정보 보러 가기",
+  "有에브리타임考试信息吗？添加以后，ChatGPT 会按以前考过的题型重新出题。": "에타 시험정보가 있나요? 추가하면 ChatGPT가 예전에 나온 문제 유형에 맞춰 문제를 다시 내 줘요.",
+  "＋ 添加考试信息": "＋ 시험정보 추가",
+  "怎么看에브리타임考试信息": "에타 시험정보 보는 법",
+  "长按文字 → 全选 → 复制": "글을 길게 눌러 → 전체 선택 → 복사",
+  "添加考试信息以后会怎样？": "시험정보를 추가하면 어떻게 되나요?",
+  "把复制的考试信息贴进来，保存": "복사한 시험정보를 붙여넣고 저장해요",
+  "ChatGPT 看考试信息和课件，按以前考过的题型出 3 道预测题，写好模范答案和单词": "ChatGPT가 시험정보와 강의자료를 보고, 예전에 나온 유형대로 예상 문제 3개와 모범답안, 단어를 만들어 줘요",
+  "结果会放进这门课的「考点」「练习」「单词」里，直接开始复习": "결과는 그 과목의 「시험 포인트」「서술형」「단어」 탭에 들어가서 바로 공부할 수 있어요",
+  "我添加的考试信息": "추가한 시험정보",
+  "已出题": "문제 받음",
+  "还没让ChatGPT出题": "아직 ChatGPT에게 문제를 안 받음",
+  "修改": "수정",
+  "让ChatGPT按考试信息出题": "ChatGPT에게 시험정보에 맞춘 문제 받기",
+  "在 ChatGPT 里先点「＋」上传这门课的课件 PDF，再粘贴": "ChatGPT에서 먼저 「＋」로 이 과목 강의자료 PDF를 올리고 붙여넣기",
+  "保存题目": "문제 저장",
+  "题目已经准备好了": "문제가 준비됐어요",
+  "哪门课？": "어느 과목인가요?",
+  "＋ 新的课（写课名）": "＋ 새 과목 (이름 쓰기)",
+  "例：사회계층 기말고사": "예: 사회계층 기말고사",
+  "考试信息（从에브리타임复制的文字）": "시험정보 (에타에서 복사한 글)",
+  "保存": "저장",
+  "请把考试信息贴进来": "시험정보를 붙여넣어 주세요",
+  "已保存": "저장했어요",
+  "打开 ChatGPT，把话发过去": "ChatGPT를 열고 말 보내기",
+  "点下面的绿色按钮：ChatGPT 会打开，要对它说的话已经自动复制好了": "아래 초록 버튼을 누르세요. ChatGPT가 열리고, ChatGPT에게 할 말이 자동으로 복사돼요",
+  "在 ChatGPT 里点「＋」，上传课件 PDF": "ChatGPT에서 「＋」를 눌러 강의자료 PDF를 올리세요",
+  "有课件 PDF 的话，在 ChatGPT 里点「＋」上传（写得更准）": "강의자료 PDF가 있으면 ChatGPT에서 「＋」로 올리세요 (더 정확해져요)",
+  "长按 ChatGPT 的输入框 → 粘贴 → 发送": "ChatGPT 입력칸을 길게 눌러 → 붙여넣기 → 보내기",
+  "打开 ChatGPT": "ChatGPT 열기",
+  "没有复制上？点这里再复制一次": "복사가 안 됐나요? 여기를 눌러 다시 복사",
+  "把 ChatGPT 的回答拿回来": "ChatGPT 답 가져오기",
+  "等 ChatGPT 写完，点回答下面的复制图标（📋）": "ChatGPT가 다 쓰면, 답 아래 복사 아이콘(📋)을 누르세요",
+  "回到这里，粘贴到下面的框里": "여기로 돌아와 아래 칸에 붙여넣으세요",
+  "ChatGPT 说「还没写完」？给它发「继续」，把后面的回答也接着贴进来": "ChatGPT가 「아직 다 못 썼다」고 하면 「继续」라고 보내고, 이어진 답도 아래에 이어 붙이세요",
+  "你会得到": "이렇게 만들어져요",
+  "中韩双语总结 · 考点标记 · 点单词看意思 · 论述题和模范答案": "한국어·중국어 요약 · 시험 포인트 표시 · 단어 누르면 뜻 · 서술형 문제와 모범답안",
+  "模范答案（先自己写，再看答案）": "모범답안 (먼저 써 보고 답을 보세요)",
+  "背这些答案里的单词": "이 답안의 단어 외우기",
+  "重新让 ChatGPT 出题": "ChatGPT에게 다시 받기",
+  "看结果": "결과 보기",
+  "考试信息里那道题的模范答案 · 同类型的预测题和模范答案 · 答案里要会写的单词": "시험정보에 나온 그 문제의 모범답안 · 같은 유형의 예상 문제와 모범답안 · 답안에 필요한 단어",
+  "按科目整理：每门课一个文件夹，里面放每周的课件和考试信息": "과목별로 정리해요: 과목마다 폴더 하나, 그 안에 주차별 강의자료와 시험정보",
+  "我的科目": "내 과목",
+  "课件": "강의자료",
+  "所有科目的生词": "모든 과목의 모르는 단어",
+  "找考试信息的方法": "시험정보 찾는 방법",
+  "＋ 添加科目": "＋ 과목 추가",
+  "已整理": "정리됨",
+  "还没整理": "아직 정리 안 함",
+  "点下面的按钮，添加第几周的课件": "아래 버튼으로 몇 주차 강의자료인지 추가하세요",
+  "＋ 添加课件（第几周）": "＋ 강의자료 추가 (몇 주차)",
+  "把에브리타임上复制的考试信息贴进来": "에브리타임에서 복사한 시험정보를 붙여넣어요",
+  "ChatGPT 按以前考过的题，写模范答案，再出同类型的预测题": "ChatGPT가 예전에 나온 문제의 모범답안을 쓰고, 같은 유형의 예상 문제도 내 줘요",
+  "你在这里练习写答案，背答案里的单词": "여기서 답안 쓰기를 연습하고, 답안 속 단어를 외워요",
+  "不知道怎么找考试信息？": "시험정보 찾는 법을 모르나요?",
+  "模范答案已准备好": "모범답안 준비됨",
+  "还没让ChatGPT写答案": "아직 ChatGPT에게 답안을 안 받음",
+  "还没有考点": "아직 시험 포인트가 없어요",
+  "先挑出不认识的单词": "먼저 모르는 단어 고르기",
+  "重新让 ChatGPT 写": "ChatGPT에게 다시 받기",
+  "在에브리타임找到考试信息": "에브리타임에서 시험정보 찾기",
+  "复制以后放在哪里？": "복사한 다음 어디에 넣나요?",
+  "回到首页 → 点这门课的文件夹 → 「考试信息」→「＋ 添加考试信息」→ 粘贴": "첫 화면 → 그 과목 폴더 → 「시험정보」 탭 → 「＋ 시험정보 추가」 → 붙여넣기",
+  "例：불평등과 사회계층": "예: 불평등과 사회계층",
+  "例：11주차": "예: 11주차",
+  "请写第几周": "몇 주차인지 써 주세요",
+  "名称（例如：期中、期末）": "이름 (예: 중간고사, 기말고사)",
+  "例：기말고사": "예: 기말고사",
+  "修改考试信息": "시험정보 수정",
+  "改名": "이름 바꾸기",
+  "删除这个科目（里面的课件和考试信息也一起删除）": "이 과목 삭제 (안의 강의자료와 시험정보도 함께 삭제)",
+  "确定删除吗？": "정말 삭제할까요?",
+  "个课件": "개 강의자료",
+  "个考试信息": "개 시험정보",
+  "按科目": "과목별",
+  "还没有科目": "아직 과목이 없어요",
+  "先添加一个科目文件夹": "먼저 과목 폴더를 하나 추가하세요",
+  "全部背": "전체 외우기",
+  "에브리타임怎么看（找考试信息的方法）": "에타 시험정보 보는 법",
+  "在「课件学习」或「考试信息」里准备好以后，题目会出现在这里": "「강의자료 공부」나 「시험정보」에서 준비하면 여기에 문제가 나와요",
+  "回到「考试信息」→ 点这门课的文件夹 →「＋ 添加考试信息」→ 粘贴": "「시험정보」 → 그 과목 폴더 → 「＋ 시험정보 추가」 → 붙여넣기",
+  "改名（第几周）": "이름 바꾸기 (몇 주차)",
+  "原来的课件幻灯片已加上": "원본 슬라이드가 들어가 있어요",
+  "点这里可以换一个 PDF": "여기를 누르면 다른 PDF로 바꿀 수 있어요",
+  "在总结里加上原来的课件幻灯片": "요약에 원본 슬라이드 넣기",
+  "选这周的课件 PDF，总结的每一部分上面就会出现对应的幻灯片（图表一看就懂）": "이번 주 강의자료 PDF를 고르면, 요약의 각 부분 위에 그 쪽의 슬라이드가 나와요 (그래프·표를 바로 볼 수 있어요)",
+  "正在加上幻灯片…": "슬라이드 넣는 중…",
+  "加好了": "넣었어요",
+  "这台手机不能保存 PDF，请换一个浏览器试试": "이 휴대폰에서는 PDF를 저장할 수 없어요. 다른 브라우저로 해 보세요",
+  "韩语": "한국어",
+  "中文": "중국어",
+  "韩语+中文": "한국어+중국어",
+  "看中文 ▾": "중국어 보기 ▾",
+  "收起中文 ▴": "중국어 접기 ▴",
+  "课件、考试信息、论述题、生词本里都有这个科目了": "강의자료·시험정보·서술형·단어장에 모두 만들어졌어요",
+  "论述题": "서술형",
+  "使用中有不明白或不方便的地方，请联系导师。": "이용하면서 어려운 점이나 궁금한 점이 있으면 멘토에게 연락해 주세요."
+};
+function T(s) { return LANG === "ko" && KO[s] ? KO[s] : s; }
+
+var KEY = "yuhak_helper_v4";
+var D = { subjects: {}, items: {}, exams: {}, unknown: {}, plan: {}, sampleAns: {} };   // 科目 → 每周课件(items) + 考试信息(exams)；unknown: 生词本（key = id|单词）
+var S = { view: "home", sid: "", id: "", tab: "sum", stab: "mat", lang: "ko", open: {}, zhOpen: {} };
+// 긴 문단 → 한 문장씩 (읽기 쉽게)
+function splitSent(t) {
+  return String(t || "").replace(/([.!?])\s+(?=\S)/g, "$1\n").replace(/([。！？])(?=[^」）)\s])/g, "$1\n").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+}
+function sentList(text, isKo, words) {
+  var ss = splitSent(text);
+  if (ss.length < 2) return '<p class="' + (isKo ? "ko" : "zh") + '">' + (isKo ? linkWords(text, S.id, words) : esc(text)) + '</p>';
+  return '<ul class="sents' + (isKo ? "" : " zh-s") + '">' + ss.map(function (x) { return '<li>' + (isKo ? linkWords(x, S.id, words) : esc(x)) + '</li>'; }).join("") + '</ul>';
+}
+
+// ---------- 示例（第11周课件，内容来自课件原文） ----------
+var BUILTIN = [{"id":"sample_w10","week":"10주차","data":{"title":"불평등과 사회계층: 자산과 교육","title_zh":"不平等与社会阶层：资产与教育","one_line":{"ko":"자산은 소득보다 훨씬 불평등하고, 부모의 자산은 교육을 거쳐 자녀의 출발선으로 이어진다. 그래서 같은 노력이 같은 결과를 낳는지는 물려받은 자원과 환경에 따라 달라질 수 있다.","zh":"资产比收入不平等得多，父母的资产会通过教育变成孩子的起跑线。所以，同样的努力能不能带来同样的结果，要看继承的资源和环境。"},"flow":[{"ko":"출발점: 흐르는 것(소득)과 쌓이는 것(자산)을 구분한다 (2쪽)","zh":"起点：分清流动的（收入）和积累的（资产）（第2页）"},{"ko":"질문①: 왜 자산은 소득보다 훨씬 불평등한가? → 생애주기 가설은 일부만 설명한다 (3쪽)","zh":"问题①：为什么资产比收入更不平等？→ 生命周期假说只能解释一部分（第3页）"},{"ko":"나머지 설명: 자산은 자산을 낳는다(축적), 물려받은 몫(상속), 피케티 (4–6쪽)","zh":"其余的解释：资产生资产（积累）、继承的部分（继承）、皮凯蒂（第4–6页）"},{"ko":"통계에 안 잡히는 이전과 결혼까지 보면 격차는 더 커진다 (7쪽)","zh":"再看统计里看不到的转移和婚姻，差距更大（第7页）"},{"ko":"질문②: 그러면 교육은 사다리인가, 여과기인가? 기능주의와 그 비판 (8–9쪽)","zh":"问题②：那么教育是梯子还是过滤器？功能主义和对它的批评（第8–9页）"},{"ko":"가정 안에서는 어떻게 전해지는가: 라루의 두 가지 양육 방식 (10–11쪽)","zh":"在家庭里怎么传下去：拉鲁的两种养育方式（第10–11页）"},{"ko":"자산과 교육을 잇는 고리: 사는 힘·버티는 힘·메우는 힘 (12쪽)","zh":"连接资产和教育：购买力、坚持力、弥补力（第12页）"},{"ko":"결과: 이동은 줄었고, 노력만으로는 설명되지 않는다 (13–15쪽)","zh":"结果：社会流动变少了，不能只用努力解释（第13–15页）"}],"sections":[{"page":"1–2","title_ko":"흐르는 것과 쌓이는 것","title_zh":"流动的和积累的","question_ko":"소득과 자산은 무엇이 다른가?","question_zh":"收入和资产有什么不同？","ko":"이번 주 수업은 먼저 두 종류의 경제적 양을 구분한다. 흐르는 것은 일정 기간 동안 흘러가는 양으로, 소득과 소비가 여기에 속한다. 쌓이는 것은 어느 시점에 모여 있는 양으로, 자산과 부채가 여기에 속한다. 교수님은 욕조로 비유한다. 수도꼭지로 들어오는 물이 소득이고, 배수구로 빠져나가는 물이 소비이며, 욕조에 남은 물이 자산이다. 그래서 오늘의 재산은 그동안 벌고 쓰고 남긴 것의 결과이고, 재산에서 빚을 뺀 것이 순자산이다. 중요한 점은 오늘의 재산에 과거의 선택뿐 아니라 부모의 지원이 담길 수 있고, 그 재산이 다시 자녀의 출발선에 영향을 줄 수 있다는 것이다. 이 문장이 이번 수업 전체를 잇는 줄기이다.","zh":"这周先区分两种经济的量。「流动的」是一段时间里流过的量，比如收入、消费；「积累的」是某个时间点存下来的量，比如资产、负债。教授用浴缸来比喻：水龙头流进来的水是收入，下水口流走的水是消费，浴缸里剩下的水是资产。所以今天的财产，是过去挣的、花的、剩下的结果；财产减去债务就是净资产。关键是：今天的财产里不只有自己过去的选择，还可能有父母的支持；这些财产又会影响孩子的起跑线。这句话是整节课的主线。","numbers":[],"next_ko":"→ 그렇다면 왜 자산은 소득보다 훨씬 불평등한가? 첫 번째 설명인 생애주기 가설을 본다.","next_zh":"→ 那么为什么资产比收入不平等得多？先看第一个解释：生命周期假说。","exam":false,"why":""},{"page":"3","title_ko":"생애주기 가설: 나이로 설명되는 부분","title_zh":"生命周期假说：能用年龄解释的部分","question_ko":"왜 자산은 소득보다 훨씬 불평등한가?","question_zh":"为什么资产比收入不平等得多？","ko":"2025년 한국의 순자산 지니계수는 0.625이다. 지니계수는 0에 가까울수록 고르게 나뉘고 1에 가까울수록 한쪽에 몰린다는 뜻이므로, 자산이 꽤 한쪽에 몰려 있음을 보여 준다. 첫 번째 설명은 모딜리아니와 브럼버그의 생애주기 가설이다. 사람들은 생활수준을 고르게 유지하려고 하기 때문에 젊을 때는 적게, 일하는 중년에 많이 모으고, 은퇴 뒤에는 모은 것을 헐어 쓴다. 그래서 결론①은 평생 소득이 비슷해도 나이가 다르면 지금 가진 자산이 달라질 수 있다는 것이다. 한 시점에서는 분명한 불평등이지만, 그 일부는 저축해 온 기간의 차이로 설명된다. 결론②는 나머지가 얼마나 벌고 얼마나 아꼈는가의 차이라는 것이다. 다만 소득이 처음부터 달랐다면 저축할 여력도 달랐다. 연령대별 평균 순자산 그래프는 한 시점의 단면이어서 같은 사람이 나이 들며 모은 기록이 아니고, 세대 차이도 섞여 있다는 점에 주의해야 한다.","zh":"2025年韩国净资产的基尼系数是0.625。基尼系数越接近0分得越平均，越接近1越集中在一边，所以这说明资产相当集中。第一个解释是莫迪利安尼（Modigliani）和布伦伯格（Brumberg）的生命周期假说：人们想让一辈子的生活水平差不多，所以年轻时存得少，工作的中年存得多，退休后再慢慢花掉。结论①：一辈子的收入差不多，年龄不同，现在手里的资产也会不同；在某一个时间点看是明显的不平等，但其中一部分可以用「存钱的时间长短」来解释。结论②：剩下的是挣多少、省多少的差别；不过如果收入一开始就不同，能存钱的余地也不同。注意：按年龄的平均净资产图是「一个时间点的横截面」，不是同一个人随年龄存钱的记录，里面还混着世代差异。","numbers":[{"ko":"순자산 지니계수 0.625(2025) → 자산은 소득보다 훨씬 한쪽에 몰려 있다","zh":"净资产基尼系数0.625（2025）→ 资产比收入集中得多"},{"ko":"가구주 연령대별 평균 순자산: 30대 약 2억 5천만 원, 40대 약 4억 8천만 원, 50대 약 5억 5천만 원, 60세 이상 약 5억 4천만 원 → 나이에 따라 자산이 다르다는 생애주기 가설과 맞다","zh":"按户主年龄的平均净资产：30多岁约2.5亿韩元、40多岁约4.8亿、50多岁约5.5亿、60岁以上约5.4亿 → 符合「年龄不同资产不同」的生命周期假说"},{"ko":"60세 이상(5억 4천만 원)이 50대와 큰 차이가 없다 → 은퇴 뒤 헐어 쓴다는 가설과 다르다. 교수님이 「왜인가」라고 묻는 부분이다","zh":"60岁以上（5.4亿）和50多岁差不多 → 和「退休后花掉」的假说不一样，这是教授问「为什么」的地方"}],"next_ko":"→ 자산 차이의 상당 부분은 나이, 평생 소득, 저축으로 설명된다. 그렇다면 물려받은 재산이나 집값 상승에서 생긴 차이까지 설명할 수 있는가?","next_zh":"→ 资产差距的很大一部分可以用年龄、一生的收入、储蓄来解释。那么继承的财产、房价上涨带来的差距也能这样解释吗？","exam":true,"why":"教授在这一页提了两个问题，而且有数据，适合出「说明生命周期假说及其局限」的论述题。"},{"page":"4","title_ko":"축적: 자산은 자산을 낳는다","title_zh":"积累：资产会生出资产","question_ko":"왜 처음의 작은 차이가 시간이 지나며 더 커지는가?","question_zh":"为什么一开始的小差距会越来越大？","ko":"마르크스는 돈과 생산시설을 가진 사람이 생산과 투자를 이어 가며 더 많은 자본을 축적하고, 그래서 부는 한쪽에 모이며 노동자의 처지는 상대적으로 불리해질 수 있다고 보았다. 머튼의 마태효과는 같은 연구라도 이미 유명한 학자가 더 주목받고, 그래서 연구비와 기회를 더 얻는 현상이다. 두 이야기는 누적 이익이라는 하나의 생각으로 모인다. 먼저 얻은 이점이 다음 이점을 얻기 쉽게 만들어서, 처음의 작은 차이가 시간이 지나며 더 큰 차이로 이어진다는 것이다. 자산이 이렇게 움직이는 이유는 네 가지이다. 첫째, 자산은 리셋되지 않는다. 소득은 해마다 새로 시작하지만 지난해 모아 둔 돈은 올해도 남는다. 둘째, 자산은 스스로 불어난다. 이자에 다시 이자가 붙는 복리 때문이다. 셋째, 수익률 자체가 다르다. 적은 돈은 예금에 두지만 많은 돈은 분산투자, 부동산 개발, 전문 자산관리에 쓰이고, 손실을 견딜 여력도 다르다. 넷째, 자산은 마이너스가 될 수 있다.","zh":"马克思（Marx）认为，有钱和生产设施的人不断生产、投资，积累更多资本，于是财富集中到一边，工人的处境相对变差。默顿（Merton）的「马太效应」是说：同样的研究，已经有名的学者更受关注，所以得到更多研究经费和机会。这两个说法可以合成一个想法——「累积优势」：先得到的优势让下一个优势更容易得到，一开始的小差距随着时间变成大差距。资产会这样变化，有四个原因：① 不会归零：收入每年重新开始，去年存的钱今年还在；② 自己会变多：利息上再生利息，也就是复利；③ 收益率本身不同：钱少只能存银行，钱多可以分散投资、做房地产开发、请专业理财，而且承受亏损的能力也不同；④ 可以是负数。","numbers":[{"ko":"1천만 원을 연 5%로 맡기면 1년 뒤 이자 50만 원, 이자에 다시 이자가 붙는다 → 복리로 자산이 스스로 불어난다","zh":"1000万韩元按年利5%存，一年后利息50万，利息再生利息 → 复利让资产自己变多"},{"ko":"통장에 500만 원, 대출 1천만 원이면 순자산은 마이너스 500만 원 → 자산은 0 아래로도 내려갈 수 있다","zh":"存款500万、贷款1000万，净资产就是负500万 → 资产可以低于0"}],"next_ko":"→ 그렇다면 지금의 자산 가운데 부모에게서 물려받은 몫은 얼마나 되는가?","next_zh":"→ 那么现在的资产里，从父母那里继承的部分有多少？","exam":false,"why":""},{"page":"5–6","title_ko":"상속과 피케티","title_zh":"继承和皮凯蒂","question_ko":"물려받은 몫은 얼마인가? 자본이 경제보다 빨리 자라면 어떻게 되는가?","question_zh":"继承的部分有多少？资本比经济长得快会怎样？","ko":"물려받은 몫이 얼마인지에 대해 학자들의 계산이 크게 다르다. 코틀리코프와 서머스(1981)는 1974년 미국 가계 순자산 가운데 약 5분의 1만 생애주기 저축으로 설명되고, 나머지 약 80%는 상속·증여와 관련된 몫이라고 계산했다. 여기에는 물려받은 재산이 낳은 수익도 포함된다. 반면 모딜리아니(1988)는 물려받은 몫이 전체의 10분의 1에서 5분의 1 사이이고, 대부분은 일해서 번 것을 쌓은 것이라고 보았다. 차이가 나는 이유는 무엇을 상속으로 셀지가 다르기 때문이다. 물려받은 1억 원이 투자로 3억 원이 되었다면 불어난 2억 원도 상속의 몫인가, 부모가 대 준 대학 등록금도 세대 간 재산 이전에 넣어야 하는가가 쟁점이다. 피케티는 재산의 수익률이 경제 전체의 성장률보다 높게 유지되면 기존의 부가 더 큰 부로 이어지는 힘이 작용할 수 있다고 본다. 재산의 수익률은 집, 주식, 사업에 넣은 돈이 1년에 얼마를 버는가이고, 경제성장률은 한 나라가 1년에 버는 소득이 얼마나 늘어나는가이다.","zh":"继承的部分有多少，学者们算出来差别很大。科特利科夫和萨默斯（Kotlikoff & Summers，1981）算出：1974年美国家庭净资产里，只有约五分之一能用生命周期储蓄解释，剩下约80%和继承、赠与有关，这里还包括继承的财产赚出来的收益。而莫迪利安尼（1988）认为继承只占十分之一到五分之一，大部分是自己工作挣来存下的。差别这么大，是因为「什么算继承」的标准不同：继承的1亿投资变成3亿，多出来的2亿算不算继承？父母付的大学学费算不算代际财产转移？皮凯蒂（Piketty）认为：如果财产的收益率一直高于整个经济的增长率，已有的财富就会变成更大的财富。财产收益率＝放在房子、股票、生意里的钱一年赚多少；经济增长率＝一个国家一年的收入增加多少。","numbers":[{"ko":"코틀리코프·서머스: 상속·증여 관련 약 80% vs 모딜리아니: 10분의 1~5분의 1 → 무엇을 상속으로 세느냐에 따라 답이 크게 달라진다","zh":"科特利科夫和萨默斯：约80%和继承有关 vs 莫迪利安尼：十分之一到五分之一 → 算法不同，答案差很多"},{"ko":"영국·프랑스 쌓인 자산/1년 국민소득: 18~19세기 약 7배 → 1950년 무렵 2.5~3배 → 2010년 영국 약 5배, 프랑스 약 6배 → 한때 줄었던 자산의 무게가 다시 커졌다","zh":"英法积累的资产相当于一年国民收入的倍数：18–19世纪约7倍 → 1950年左右2.5–3倍 → 2010年英国约5倍、法国约6倍 → 资产的分量曾经变小，又变大了"},{"ko":"프랑스 한 해 물려준 재산/그해 국민소득: 1820~1910년 20~25% → 1950년 5% 아래 → 2010년 약 15% → 상속의 중요성이 다시 돌아왔다","zh":"法国一年继承的财产占当年国民收入：1820–1910年20–25% → 1950年不到5% → 2010年约15% → 继承的重要性又回来了"}],"next_ko":"→ 그런데 세금 통계에 잡히는 상속이 전부일까? 통계에 안 잡히는 이전을 본다.","next_zh":"→ 但是税收统计里的继承就是全部吗？看看统计抓不到的转移。","exam":false,"why":""},{"page":"7","title_ko":"통계에 안 잡히는 이전과 결혼","title_zh":"统计看不到的转移和婚姻","question_ko":"세금 통계보다 넓은 이전에는 무엇이 있는가?","question_zh":"比税收统计更广的转移有哪些？","ko":"부모에게서 자녀에게 가는 지원 가운데 많은 부분은 상속 통계에 잡히지 않는다. 사교육비, 대학 등록금과 생활비, 손주 돌봐 주기, 부모 집에 얹혀살기, 어려울 때 기댈 수 있는 것은 세금 통계에 전혀 잡히지 않지만 격차에 큰 영향을 준다. 대학 등록금과 생활비는 학자금 대출이 있느냐 없느냐의 차이를 만들고, 손주 돌봐 주기는 여성의 경력단절을 줄여 준다. 집 살 돈 보태 주기와 결혼 비용은 일부만 잡히고, 전세보증금 빌려주기는 파악하기 어렵다. 특히 집 살 돈 보태 주기는 같은 3억 원짜리 집에서도 레버리지가 달라져 매우 큰 차이를 만든다. 또한 누구와 결혼하는가도 가구 간 격차를 바꾼다. 소득이 다른 사람끼리 섞여서 결혼하면 두 가구의 격차가 없지만, 소득이 비슷한 사람끼리 결혼하면 격차가 1억 원으로 벌어진다.","zh":"父母给孩子的很多支持，继承统计里根本没有：补习费、大学学费和生活费、帮忙带孙子、住在父母家、困难时可以依靠父母——这些税收统计完全抓不到，但对差距影响很大。学费和生活费决定有没有助学贷款；帮忙带孙子能减少女性的「职业中断」。帮忙出买房钱、结婚费用只有一部分被统计；借全租押金（전세보증금）很难掌握。特别是帮忙出买房钱：同样是3亿韩元的房子，杠杆不同，差别非常大。另外，和谁结婚也会改变家庭之间的差距：收入不同的人交叉结婚，两个家庭没有差距；收入差不多的人互相结婚，两个家庭差距就变成1亿。","numbers":[{"ko":"상황 A(섞여서 결혼): 8천만+3천만=1억 1천만, 3천만+8천만=1억 1천만 → 격차 0","zh":"情况A（交叉结婚）：8000万+3000万=1.1亿，3000万+8000万=1.1亿 → 差距0"},{"ko":"상황 B(비슷한 사람끼리): 8천만+8천만=1억 6천만, 3천만+3천만=6천만 → 격차 1억 → 같은 사람들이라도 결혼 방식이 가구 간 불평등을 키운다","zh":"情况B（相似的人结婚）：8000万+8000万=1.6亿，3000万+3000万=6000万 → 差距1亿 → 同样的人，结婚方式不同，家庭之间的不平等就会变大"}],"next_ko":"→ 자산 이야기는 여기까지이다. 이제 질문이 바뀐다: 교육은 이런 격차를 줄이는 사다리인가, 이어 주는 여과기인가?","next_zh":"→ 资产讲到这里。现在问题变了：教育是缩小差距的梯子，还是把差距传下去的过滤器？","exam":false,"why":""},{"page":"8–9","title_ko":"교육: 사다리인가, 여과기인가","title_zh":"教育：梯子还是过滤器","question_ko":"학교는 재능에 따라 공정하게 나누는 곳인가, 불평등을 이어 주는 곳인가?","question_zh":"学校是按才能公平分配的地方，还是把不平等传下去的地方？","ko":"교육을 보는 시각은 둘로 나뉜다. 사다리로 보면 교육은 개천에서 용이 나는 통로이고 가난해도 공부만 잘하면 된다. 여과기로 보면 부모의 돈이 자녀의 학력으로, 학력이 다시 소득으로 이어진다. 기능주의는 사다리 쪽이다. 호러스 맨(1848)은 교육이 사람들의 처지를 평등하게 만드는 위대한 평형 장치라고 했고, 파슨스(1959)는 학교가 규칙과 협력을 익히게 하는 사회화와, 성적과 평가로 다른 진학·직업 경로에 보내는 배분을 한다고 보았다. 기능주의가 그리는 학교는 불평등을 만드는 곳이 아니라 재능에 따라 사람을 공정하게 나누는 곳이다. 그러나 1964년 미국 정부 조사인 콜먼 보고서는 학생 1인당 지출이나 학교 자원보다 가정 배경이 성적 차이를 훨씬 잘 설명한다는 것을 보여 주었다. 볼스와 긴티스는 대응 원리로 학교 안의 위계가 일터의 위계를 닮았다고 비판했고, 부르디외는 학교가 특정 계급의 문화를 보편적 기준으로 삼아 평가한다고 보았다. 또 같은 성적에서도 출신에 따라 다른 선택이 나오는데, 이는 의욕만의 문제가 아니라 지키려는 출발선과 감당할 수 있는 위험이 다르기 때문이다.","zh":"看教育有两种角度。看成「梯子」：教育是「小河沟里飞出龙」（개천에서 용 난다）的通道，再穷只要学习好就行。看成「过滤器」：父母的钱变成孩子的学历，学历再变成收入。功能主义站在梯子这边：霍勒斯·曼（Horace Mann，1848）说教育是让人们处境平等的「伟大的平衡器」；帕森斯（Parsons，1959）认为学校做两件事——让人学会规则和合作的「社会化」，以及用成绩和评价把人送到不同升学、职业道路的「分配」。功能主义眼里的学校，不是制造不平等的地方，而是按才能公平分人的地方。但1964年美国政府的科尔曼报告（Coleman Report）发现：比起每个学生的经费和学校资源，家庭背景更能解释成绩差异。鲍尔斯和金蒂斯（Bowles & Gintis）用「对应原理」批评说，学校里的等级很像工作单位的等级；布迪厄（Bourdieu）认为学校把某个阶级的文化当成「普遍标准」来评价。另外，成绩一样，出身不同，选择也会不同——这不只是有没有上进心，而是要守住的起跑线和能承受的风险不同。","numbers":[{"ko":"대응 원리: 교장·교사·학생의 위계 ↔ 경영자·관리자·노동자의 위계 / 무엇을 배울지 못 정함 ↔ 무엇을 만들지 못 정함 / 성적이라는 바깥 보상 ↔ 임금이라는 바깥 보상","zh":"对应原理：校长·老师·学生的等级 ↔ 经营者·管理者·工人的等级／不能决定学什么 ↔ 不能决定做什么／为成绩这种外部奖励学习 ↔ 为工资这种外部奖励工作"},{"ko":"1차 효과: 출신에 따라 학교 성적 자체가 다르다 / 2차 효과: 성적이 같아도 출신에 따라 무엇을 고르느냐가 다르다","zh":"第一效应：出身不同，成绩本身就不同／第二效应：成绩一样，出身不同，选择也不同"}],"next_ko":"→ 교육 불평등의 큰 몫은 학교 밖에서 만들어진다. 그렇다면 가정 안에서는 어떻게 전해지는가? 라루의 관찰을 본다.","next_zh":"→ 教育不平等很大一部分是在学校外面形成的。那么在家庭里是怎么传下去的？看拉鲁的观察。","exam":true,"why":"「梯子 vs 过滤器」「功能主义 vs 批评」是本课最典型的比较论述题。"},{"page":"10–11","title_ko":"라루: 두 가지 양육 방식","title_zh":"拉鲁：两种养育方式","question_ko":"중산층 가정과 저소득층 가정은 아이와 말하는 방식이 어떻게 다른가?","question_zh":"中产家庭和低收入家庭，大人和孩子说话的方式有什么不同？","ko":"아네트 라루는 88명의 아이를 살펴보고, 그중 12가정에 들어가 집, 병원, 친척 집에서 생활을 관찰했다. 대표 사례는 변호사 아버지와 관리직 어머니를 둔 흑인 중산층 가정의 알렉산더와, 공공임대주택에 사는 흑인 저소득층 가정의 해럴드이다. 두 아이 모두 흑인이므로 인종이 아니라 계층의 차이를 볼 수 있다. 중산층 가정은 주로 집중 양육을 한다. 여가 시간이 부모가 짜 놓은 활동으로 채워지고, 부모는 설명하고 협상하는 논리적 대화 방식으로 아이가 길게 말하게 한다. 학교나 병원에서는 아이 대신 따지고, 아이에게도 직접 묻게 가르친다. 그래서 아이는 권리에 대한 의식을 배운다. 노동계급·빈곤층 가정은 주로 자연적 성장을 통한 성취의 방식을 따른다. 아이들은 친척·이웃 아이들과 나이가 섞인 무리로 자유롭게 놀고, 부모는 짧게 지시하는 명령조 대화법을 써서 아이가 되묻는 일이 드물다. 기관에 기대면서도 불신하고, 겉으로는 공손하게 거리를 둔다. 그래서 아이는 제약에 대한 의식을 배운다.","zh":"安妮特·拉鲁（Annette Lareau）观察了88个孩子，并深入其中12个家庭，在家里、医院、亲戚家看他们怎么生活。代表例子是：父亲是律师、母亲是管理职的黑人中产家庭的亚历山大，和住公共租赁住房的黑人低收入家庭的哈罗德。两个孩子都是黑人，所以看到的是阶层差异，不是种族差异。中产家庭多用「集中培养」（집중 양육）：业余时间被父母安排好的活动填满；父母用讲道理、协商的「逻辑对话方式」，让孩子长长地说；在学校、医院会替孩子争取，也教孩子自己去问。孩子学到的是「权利意识」（sense of entitlement）。工人和贫困家庭多是「自然成长式成就」（자연적 성장을 통한 성취）：孩子和亲戚、邻居家不同年龄的孩子自由地玩；父母用简短指示的「命令式说话」，孩子很少反问；对机构既依靠又不信任，表面礼貌、保持距离。孩子学到的是「限制意识」（sense of constraint）。","numbers":[{"ko":"권리에 대한 의식: 병원에서 「궁금한 것이 있으니 설명해 달라」고 요구해도 된다고 자연스럽게 여기는 태도","zh":"权利意识：在医院会很自然地觉得「我有问题，可以要求医生解释」"},{"ko":"제약에 대한 의식: 기관 앞에서 「물어봐도 달라질 게 별로 없다」고 느끼며 말을 아끼는 태도","zh":"限制意识：在机构面前觉得「问了也改变不了什么」，所以不太说话"}],"next_ko":"→ 문화의 차이에 돈의 차이가 더해진다. 마지막으로 자산이 교육에 주는 세 가지 힘을 본다.","next_zh":"→ 文化的差距再加上钱的差距。最后看资产给教育的三种力量。","exam":true,"why":"两种养育方式有完整的对比表，非常适合出「比较说明」题。"},{"page":"12","title_ko":"자산과 교육: 사는 힘·버티는 힘·메우는 힘","title_zh":"资产与教育：购买力、坚持力、弥补力","question_ko":"부모의 소득인가, 자산인가?","question_zh":"影响教育的，是父母的收入还是资产？","ko":"교수님은 자산과 교육이 하나의 고리로 이어진다고 정리한다. 경제자본은 사교육을 거쳐 문화자본이 되고, 문화자본은 학벌로, 학벌은 자격증으로, 자격증은 취업을 거쳐 다시 경제자본이 된다. 여기서 중요한 질문은 부모의 소득인가 자산인가이다. 월 소득이 400만 원으로 같은 두 가구라도, 한 가구는 물려받은 집에 살고 다른 가구는 대출을 갚는다면 교육에 쓸 수 있는 여유가 다르다. 자산은 세 가지 힘을 준다. 사는 힘은 학원비를 내고 교육 여건이 좋은 지역의 집을 마련할 수 있는 여유이다. 버티는 힘은 입시에 다시 도전하거나 취업을 늦추고 공부를 이어 갈 수 있는 여유이다. 메우는 힘은 성적이 떨어지거나 예상하지 못한 일이 생겼을 때 추가 지원으로 불리함을 줄이는 여유이다. 그래서 소득이 같아도 자산이 다르면 자녀의 교육 기회와 감당할 수 있는 위험이 달라진다.","zh":"教授把资产和教育串成一个循环：经济资本通过补习变成文化资本，文化资本变成学历（名校出身），学历变成资格证，资格证通过就业又变回经济资本。关键问题是：看父母的收入，还是看资产？两个家庭月收入都是400万韩元，但一家住在继承来的房子里，一家在还贷款，能花在教育上的余地就不同。资产给孩子三种力量：「사는 힘」＝购买的能力：付得起补习费，买得起教育条件好的地区的房子（这里的「사는」是「사다=买」，不是「살다=活」）；「버티는 힘」＝坚持的能力：可以再考一次（复读），或者推迟就业继续学习；「메우는 힘」＝弥补的能力：成绩下降或发生意外时，用额外的支持减少不利。所以收入一样，资产不同，孩子的教育机会和能承受的风险也不同。","numbers":[{"ko":"월 소득 400만 원이 같은 두 가구: 한 가구는 물려받은 집, 한 가구는 대출 상환 → 같은 소득이라도 자산에 따라 교육 여유가 다르다","zh":"两个月收入都是400万韩元的家庭：一家住继承的房子，一家还贷款 → 收入一样，资产不同，教育的余地也不同"}],"next_ko":"→ 이런 차이가 쌓이면 사회 전체의 이동은 어떻게 되는가? 이동을 재는 두 가지 방법을 본다.","next_zh":"→ 这些差距积累起来，整个社会的流动会怎样？看衡量流动的两种方法。","exam":true,"why":"这一页是「资产和教育」两个主题的连接点，三种力量的名字一定要会写。"},{"page":"13–14","title_ko":"두 종류의 이동과 90%에서 50%로","title_zh":"两种流动：从90%到50%","question_ko":"부모보다 잘사는 사람은 줄었는가? 왜 줄었는가?","question_zh":"比父母过得好的人变少了吗？为什么？","ko":"이동은 두 가지로 잰다. 절대이동은 부모보다 더 많이 벌거나 더 높은 직업에 도달했는가를 보며, 사회 전체가 성장하면 많은 사람이 함께 나아질 수 있다. 상대이동은 같은 세대 안에서 자기 위치가 얼마나 바뀌었는가, 곧 낮은 소득의 집에서 태어난 사람이 높은 소득 집단에 들어갈 수 있는가를 본다. 상대이동을 재는 도구로는 이동성표와 세대 간 소득탄력성이 있다. 세대 간 소득탄력성은 부모의 소득이 일정한 비율만큼 다를 때 자녀의 소득이 평균적으로 얼마나 다른가를 나타내며, 클수록 부모와 자녀의 소득이 강하게 연결된다. 이 지표는 반드시 0에서 1 사이에만 있는 것은 아니다. 절대이동을 보면, 서른 살에 부모보다 많이 버는 사람이 1940년생은 약 90%였지만 1980년생은 약 50%로 줄었다. 교수님은 경제가 천천히 성장해서인지, 성장해도 늘어난 소득이 일부에 집중되어서인지를 묻고, 가정 계산을 통해 성장 둔화보다 성장으로 늘어난 소득이 고르게 나뉘지 않은 변화가 더 큰 몫을 차지한다고 결론짓는다.","zh":"流动有两种量法。「绝对流动」看你是不是比父母挣得多、职业更高；整个社会增长时，很多人可以一起变好。「相对流动」看在同一代人里，你的位置变了多少——低收入家庭出生的人，能不能进入高收入群体。衡量相对流动的工具有「流动表」和「代际收入弹性」。代际收入弹性是：父母收入差一定比例时，孩子收入平均差多少；越大，父母和孩子的收入联系越强；这个指标不一定只在0到1之间。看绝对流动：30岁时比父母挣得多的人，1940年出生的约90%，1980年出生的只有约50%。教授问：是因为经济长得慢，还是因为增长的收入集中到少数人手里？用假设计算得出结论：比起增长变慢，「增长带来的收入没有平均分」这一变化占的分量更大。","numbers":[{"ko":"이동성표: 부모가 하위 20%였던 아이 100명 → 완전 이동 사회라면 각 분위 20명씩이지만, 실제 예에서는 하위 20%에 34명이 남고 상위 20%에는 9명만 간다 → 출발이 낮으면 그 자리에 머물기 쉽다","zh":"流动表：父母在最低20%的100个孩子 → 完全流动的社会每一层应该是20人，实际例子是34人留在最低20%，只有9人到最高20% → 起点低就容易留在原地"},{"ko":"세대 간 소득탄력성 0.4 → 부모 소득이 10% 높을 때 자녀 소득이 평균 약 4% 높다","zh":"代际收入弹性0.4 → 父母收入高10%，孩子收入平均高约4%"},{"ko":"1980년생이 1940~50년대만큼 높은 성장률을 경험했다면 62%로 부분적으로만 회복, 실제 성장을 1940년생 때처럼 고르게 나눴다면 80%로 하락분의 70% 이상 회복 → 분배가 성장보다 더 중요했다","zh":"如果1980年出生的人经历和1940–50年代一样高的增长率，只恢复到62%；如果把实际的增长像1940年出生时那样平均分，恢复到80%（跌掉的部分恢复了70%以上）→ 分配比增长更重要"}],"next_ko":"→ 그렇다면 이동은 결국 개인의 노력으로 되는가? 마지막 질문으로 간다.","next_zh":"→ 那么，流动到底是靠个人努力吗？进入最后一个问题。","exam":true,"why":"绝对流动和相对流动的区别，以及90%→50%的结论，是很好出的「区分 + 用数据说明」题。"},{"page":"15","title_ko":"그 이동은 노력으로 되는가","title_zh":"流动是靠努力实现的吗","question_ko":"성공은 노력의 결과인가?","question_zh":"成功是努力的结果吗？","ko":"1주차 설문에서 학생들은 성공을 결정하는 요인으로 노력 41.5, 환경 31.2, 운 27.3을 꼽았다. 노력이 가장 중요하다고 본 것이다. 롤스는 『정의론』(1971)에서 노력하려는 의지조차 행복한 가정과 사회적 환경에 좌우된다고 말한다. 샌델도 노력이 중요하다는 것은 인정하지만, 여러 해의 입시 노력이 그 노력을 받쳐 준 것들을 가린다고 본다. 교수님의 결론은 노력은 분명 중요하지만, 같은 노력이 같은 결과를 낳는지는 부모에게서 받은 자원, 교육 기회, 생활환경에 따라서도 달라질 수 있다는 것이다. 이것은 이번 수업 전체의 결론이기도 하다. 자산은 쌓이고 물려지며, 교육을 거쳐 다음 세대의 출발선이 되기 때문이다.","zh":"第1周的问卷里，学生认为决定成功的因素是：努力41.5、环境31.2、运气27.3，也就是觉得努力最重要。罗尔斯（Rawls）在《正义论》（1971）里说：连「想努力的意志」都受幸福的家庭和社会环境影响。桑德尔（Sandel）也承认努力重要，但他认为多年的升学努力，会把支撑这些努力的东西遮住。教授的结论：努力确实重要，但同样的努力能不能带来同样的结果，也会因为从父母那里得到的资源、教育机会、生活环境而不同。这也是整节课的结论：资产会积累、会被继承，并通过教育变成下一代的起跑线。","numbers":[{"ko":"1주차 설문: 노력 41.5, 환경 31.2, 운 27.3 → 학생들은 노력을 가장 중요하게 보지만, 이번 수업은 노력 뒤의 조건을 보라고 말한다","zh":"第1周问卷：努力41.5、环境31.2、运气27.3 → 学生认为努力最重要，但这节课让我们看努力背后的条件"}],"next_ko":"→ 정리: 자산은 소득보다 불평등하고, 쌓이고 물려지며, 교육을 거쳐 자녀의 출발선이 된다. 그래서 같은 노력도 같은 결과를 보장하지 않는다.","next_zh":"→ 总结：资产比收入更不平等，会积累、会被继承，通过教育变成孩子的起跑线。所以同样的努力不一定有同样的结果。","exam":false,"why":""}],"korea":[{"ko":"개천에서 용 난다","zh":"韩国俗语，字面是「小河沟里飞出龙」，意思是穷人家的孩子靠努力（特别是学习）成功。相当于中文的「寒门出贵子」「鸡窝里飞出金凤凰」。"},{"ko":"전세보증금","zh":"韩国特有的租房方式「全租」的押金：一次交一大笔钱（常常是房价的一半以上），住两年不用交月租，到期退回。年轻人常要父母帮忙借这笔钱，所以课件把它算作父母给的支持。"},{"ko":"사교육 / 학원","zh":"学校以外的付费补习、补习班。韩国非常普遍，相当于中国的课外辅导班。"},{"ko":"교육 여건이 좋은 지역의 집","zh":"教育条件好的地区的房子，相当于中国的「学区房」（比如首尔江南区）。"},{"ko":"입시에 다시 도전 (재수)","zh":"高考没考好再考一年，相当于中国的「复读」。"},{"ko":"학벌","zh":"毕业于哪所大学带来的社会地位，相当于中国说的「名校出身」「985/211」。"},{"ko":"억 / 천만","zh":"1억＝1亿韩元，천만＝1千万韩元，单位和中文一样。2억 5천만 원＝2.5亿韩元。"}],"confusions":[{"ko":"소득 ≠ 자산","zh":"收入是一段时间流进来的钱（流量），资产是某个时间点存下来的东西（存量）。中文日常常把「财产」「收入」混用，这节课一定要分开。"},{"ko":"사는 힘","zh":"「사는」来自「사다（买）」，意思是「购买的能力」，不是「살다（活）」的「生存能力」。"},{"ko":"자연적 성장을 통한 성취","zh":"不是说这种养育方式不好，课件只是说两种方式让孩子学到的意识不同（权利意识 vs 限制意识）。"},{"ko":"세대 간 소득탄력성","zh":"不是基尼系数。它不一定在0到1之间，越大说明父母和孩子的收入联系越强。"},{"ko":"절대이동 ≠ 상대이동","zh":"绝对流动：比父母过得好吗？相对流动：在同一代人里的位置变了吗？经济增长时，绝对流动可以高，但相对流动不一定变。"},{"ko":"2차 효과","zh":"成绩一样，出身不同选择也不同——不是「不努力」，而是要守住的起跑线和能承受的风险不同。"}],"points":[{"ko":"흐르는 것(소득·소비)과 쌓이는 것(자산·부채), 순자산의 뜻","zh":"流量和存量、净资产","page":"2"},{"ko":"생애주기 가설의 내용과 한계 (순자산 지니계수 0.625, 연령대별 순자산)","zh":"生命周期假说及其局限","page":"3"},{"ko":"누적 이익(마르크스, 머튼의 마태효과)과 자산의 네 가지 특징","zh":"累积优势和资产的四个特点","page":"4"},{"ko":"교육은 사다리인가 여과기인가: 기능주의(호러스 맨, 파슨스) vs 콜먼 보고서·볼스와 긴티스·부르디외","zh":"梯子还是过滤器：功能主义 vs 批评","page":"8–9"},{"ko":"라루의 집중 양육과 자연적 성장을 통한 성취, 권리에 대한 의식과 제약에 대한 의식","zh":"拉鲁的两种养育方式","page":"11"},{"ko":"자산과 교육의 고리, 사는 힘·버티는 힘·메우는 힘","zh":"资产与教育的循环，三种力量","page":"12"},{"ko":"절대이동과 상대이동, 1940년생 90% → 1980년생 50%와 그 원인","zh":"绝对流动和相对流动，90%→50%及其原因","page":"13–14"}],"words":[{"ko":"흐르는 것","zh":"流量（流动的）","explain":"一段时间里流过的量，比如收入、消费","example":"흐르는 것은 소득과 소비이다."},{"ko":"쌓이는 것","zh":"存量（积累的）","explain":"某个时间点存下来的量，比如资产、负债","example":"쌓이는 것은 자산과 부채이다."},{"ko":"순자산","zh":"净资产","explain":"资产减去负债","example":"재산에서 빚을 뺀 것이 순자산이다."},{"ko":"출발선","zh":"起跑线","explain":"人生开始时所处的条件","example":"재산은 자녀의 출발선에 영향을 준다."},{"ko":"지니계수","zh":"基尼系数","explain":"衡量分配是否平均的数字，越接近1越不平均","example":"순자산 지니계수는 0.625이다."},{"ko":"생애주기 가설","zh":"生命周期假说","explain":"人一辈子按年龄存钱、花钱，所以年龄不同资产不同","example":"생애주기 가설은 모딜리아니와 브럼버그가 제시했다."},{"ko":"단면","zh":"横截面","explain":"只看某一个时间点的数据","example":"이 그래프는 한 시점의 단면이다."},{"ko":"축적","zh":"积累","explain":"越存越多","example":"자산은 축적된다."},{"ko":"마태효과","zh":"马太效应","explain":"已经有优势的人更容易得到更多优势","example":"머튼의 마태효과는 누적 이익을 보여 준다."},{"ko":"누적 이익","zh":"累积优势","explain":"先得到的优势让下一个优势更容易得到","example":"처음의 작은 차이가 누적 이익으로 커진다."},{"ko":"복리","zh":"复利","explain":"利息上再生利息","example":"복리 때문에 자산은 스스로 불어난다."},{"ko":"수익률","zh":"收益率","explain":"投进去的钱一年赚多少比例","example":"재산의 수익률이 경제성장률보다 높다."},{"ko":"상속","zh":"继承","explain":"父母去世后把财产留给子女","example":"물려받은 몫은 상속과 증여에서 나온다."},{"ko":"증여","zh":"赠与","explain":"活着的时候把财产给别人","example":"상속·증여와 관련된 몫은 약 80%였다."},{"ko":"세대 간 재산 이전","zh":"代际财产转移","explain":"财产从父母一代转到子女一代","example":"대학 등록금도 세대 간 재산 이전인가?"},{"ko":"경제성장률","zh":"经济增长率","explain":"一个国家一年的收入增加多少","example":"피케티는 수익률과 경제성장률을 비교한다."},{"ko":"경력단절","zh":"职业中断","explain":"因为结婚、生孩子等原因停止工作","example":"손주 돌봐 주기는 여성 경력단절을 줄인다."},{"ko":"레버리지","zh":"杠杆","explain":"借钱来买更大的资产","example":"같은 3억에서도 레버리지가 다르다."},{"ko":"기능주의","zh":"功能主义","explain":"认为学校按才能公平分配人","example":"기능주의는 교육을 사다리로 본다."},{"ko":"평형 장치","zh":"平衡器","explain":"让人们处境变平等的装置","example":"호러스 맨은 교육을 위대한 평형 장치라고 했다."},{"ko":"사회화","zh":"社会化","explain":"学会社会的规则和合作","example":"학교는 사회화의 기능을 한다."},{"ko":"배분","zh":"分配","explain":"按成绩把人送到不同的道路","example":"학교는 성적으로 배분을 한다."},{"ko":"가정 배경","zh":"家庭背景","explain":"父母的钱、职业、学历等家里的条件","example":"가정 배경이 성적 차이를 더 잘 설명한다."},{"ko":"대응 원리","zh":"对应原理","explain":"学校里的关系很像工作单位里的关系","example":"볼스와 긴티스는 대응 원리를 제시했다."},{"ko":"보편적 기준","zh":"普遍标准","explain":"被当成对所有人都一样的标准","example":"학교는 특정 계급의 문화를 보편적 기준으로 삼는다."},{"ko":"집중 양육","zh":"集中培养","explain":"父母安排活动、讲道理、和孩子协商的养育方式","example":"중산층 가정은 주로 집중 양육을 한다."},{"ko":"권리에 대한 의식","zh":"权利意识","explain":"觉得自己可以向机构提出要求","example":"집중 양육에서 아이는 권리에 대한 의식을 배운다."},{"ko":"제약에 대한 의식","zh":"限制意识","explain":"觉得问了也没用，所以不说话","example":"아이는 제약에 대한 의식을 배운다."},{"ko":"문화자본","zh":"文化资本","explain":"知识、说话方式、学历这些文化上的能力","example":"경제자본은 사교육을 거쳐 문화자본이 된다."},{"ko":"사는 힘","zh":"购买力（买的能力）","explain":"付得起补习费、买得起好学区房子的余地","example":"자산은 사는 힘을 준다."},{"ko":"버티는 힘","zh":"坚持力","explain":"能复读、能推迟就业继续学习的余地","example":"버티는 힘은 입시에 다시 도전하게 한다."},{"ko":"메우는 힘","zh":"弥补力","explain":"出问题时用额外支持减少不利的余地","example":"메우는 힘은 불리함을 줄인다."},{"ko":"절대이동","zh":"绝对流动","explain":"是否比父母挣得多、职业更高","example":"절대이동은 90%에서 50%로 줄었다."},{"ko":"상대이동","zh":"相对流动","explain":"在同一代人里的位置变了多少","example":"상대이동은 같은 세대 안의 위치 변화이다."},{"ko":"세대 간 소득탄력성","zh":"代际收入弹性","explain":"父母收入和孩子收入联系有多强","example":"세대 간 소득탄력성이 0.4이면 약 4% 높다."}],"questions":[{"q":"생애주기 가설로 자산 불평등을 설명하고, 그 한계를 논하시오.","q_zh":"用生命周期假说说明资产不平等，并论述它的局限。","answer":"자산은 소득보다 훨씬 불평등하며, 2025년 순자산 지니계수는 0.625이다. 모딜리아니와 브럼버그의 생애주기 가설은 이를 나이로 설명한다. 사람들은 생활수준을 고르게 유지하려고 젊을 때는 적게, 중년에 많이 모으고, 은퇴 뒤에 헐어 쓴다. 그래서 평생 소득이 비슷해도 나이가 다르면 지금 가진 자산이 달라질 수 있다. 실제로 가구주 연령대별 평균 순자산은 30대 약 2억 5천만 원에서 50대 약 5억 5천만 원으로 커진다. 그러나 이 가설에는 한계가 있다. 첫째, 이 자료는 한 시점의 단면이어서 세대 차이가 섞여 있다. 둘째, 60세 이상도 50대와 큰 차이가 없어 은퇴 뒤 헐어 쓴다는 설명과 맞지 않는다. 셋째, 물려받은 재산이나 집값 상승에서 생긴 차이는 설명하지 못한다. 정리하면, 생애주기 가설은 자산 불평등의 일부를 설명하지만 상속과 축적에서 생긴 차이를 설명하지 못한다는 점에서 한계가 있다.","answer_zh":"资产比收入不平等得多，2025年净资产基尼系数是0.625。莫迪利安尼和布伦伯格的生命周期假说用年龄来解释：人们想让生活水平保持平稳，所以年轻时存得少，中年存得多，退休后花掉。所以一辈子收入差不多，年龄不同，现在的资产也会不同。实际上按户主年龄的平均净资产，从30多岁约2.5亿增加到50多岁约5.5亿。但是这个假说有局限：① 这是一个时间点的横截面，混着世代差异；② 60岁以上和50多岁差不多，和「退休后花掉」不符；③ 解释不了继承的财产和房价上涨带来的差距。总之，生命周期假说能解释资产不平等的一部分，但解释不了继承和积累带来的差距。","keywords":["생애주기 가설","모딜리아니","0.625","한 시점의 단면","세대 차이","물려받은 재산"]},{"q":"교육을 '사다리'로 보는 관점과 '여과기'로 보는 관점을 비교하고, 부모의 자산이 교육에 미치는 영향을 논하시오.","q_zh":"比较把教育看作「梯子」和「过滤器」的观点，并论述父母的资产对教育的影响。","answer":"교육을 바라보는 관점은 사다리와 여과기로 나눌 수 있다. 기능주의는 교육을 사다리로 본다. 호러스 맨은 교육을 사람들의 처지를 평등하게 만드는 위대한 평형 장치라고 했다. 파슨스는 학교가 사회화와 배분의 기능을 하며 재능에 따라 사람을 공정하게 나눈다고 보았다. 그러나 콜먼 보고서는 학교 자원보다 가정 배경이 성적 차이를 훨씬 잘 설명한다는 것을 보여 주었다. 볼스와 긴티스는 대응 원리로 학교의 위계가 일터의 위계를 닮았다고 비판했고, 부르디외는 학교가 특정 계급의 문화를 보편적 기준으로 삼는다고 보았다. 특히 부모의 자산은 자녀 교육에 큰 영향을 준다. 자산은 학원비와 좋은 교육 여건을 마련하는 사는 힘, 입시에 다시 도전할 수 있는 버티는 힘, 불리함을 줄이는 메우는 힘을 준다. 그래서 월 소득이 같아도 자산에 따라 교육 기회가 달라진다. 정리하면, 교육은 사다리의 역할도 하지만 부모의 자산이 자녀의 학력과 소득으로 이어지는 여과기의 역할도 한다는 점에서 불평등을 다음 세대로 이을 수 있다.","answer_zh":"看待教育有「梯子」和「过滤器」两种观点。功能主义把教育看作梯子：霍勒斯·曼说教育是让人们处境平等的伟大平衡器；帕森斯认为学校负责社会化和分配，按才能公平分配人。但科尔曼报告表明，家庭背景比学校资源更能解释成绩差异；鲍尔斯和金蒂斯用对应原理批评学校的等级像工作单位的等级；布迪厄认为学校把特定阶级的文化当成普遍标准。尤其父母的资产对教育影响很大：资产提供付补习费、准备好教育环境的购买力，可以再考一次的坚持力，减少不利的弥补力。所以即使月收入一样，资产不同教育机会也不同。总之，教育虽然有梯子的作用，但也有把父母资产变成子女学历和收入的过滤器作用，所以可能把不平等传给下一代。","keywords":["사다리","여과기","기능주의","평형 장치","콜먼 보고서","대응 원리","사는 힘","버티는 힘","메우는 힘"]},{"q":"라루의 집중 양육과 자연적 성장을 통한 성취를 비교하고, 각각 아이에게 어떤 의식을 길러 주는지 설명하시오.","q_zh":"比较拉鲁的集中培养和自然成长式成就，并说明它们分别让孩子形成什么意识。","answer":"아네트 라루는 88명의 아이를 살펴보고 12가정에 들어가 생활을 관찰했다. 그 결과 계층에 따라 양육 방식이 다르다는 것을 발견했다. 중산층 가정은 주로 집중 양육을 한다. 여가 시간이 부모가 짜 놓은 활동으로 채워지고, 부모는 설명하고 협상하는 논리적 대화 방식을 쓴다. 학교나 병원에서는 아이 대신 따지고, 아이에게도 직접 묻게 가르친다. 그래서 아이는 권리에 대한 의식을 배운다. 반면 노동계급·빈곤층 가정은 자연적 성장을 통한 성취의 방식을 따른다. 아이들은 친척·이웃 아이들과 자유롭게 놀고, 부모는 짧게 지시하는 명령조 대화법을 쓴다. 기관 앞에서는 공손하지만 거리를 둔다. 그래서 아이는 제약에 대한 의식을 배운다. 예를 들어 권리에 대한 의식을 배운 아이는 병원에서 설명해 달라고 요구하지만, 제약에 대한 의식을 배운 아이는 말을 아낀다. 정리하면, 두 양육 방식은 아이가 학교와 병원 같은 기관을 대하는 태도를 다르게 만든다는 점에서 계층의 차이를 다음 세대로 잇는다.","answer_zh":"安妮特·拉鲁观察了88个孩子，并深入12个家庭的生活，发现不同阶层的养育方式不同。中产家庭多用集中培养：业余时间被父母安排的活动填满，父母用讲道理、协商的逻辑对话方式；在学校、医院替孩子争取，也教孩子自己去问，所以孩子学到权利意识。工人和贫困家庭则是自然成长式成就：孩子和亲戚、邻居家的孩子自由地玩，父母用简短的命令式说话；在机构面前礼貌但保持距离，所以孩子学到限制意识。例如有权利意识的孩子在医院会要求解释，有限制意识的孩子会不说话。总之，两种养育方式让孩子对待学校、医院等机构的态度不同，从而把阶层差异传给下一代。","keywords":["아네트 라루","집중 양육","자연적 성장을 통한 성취","논리적 대화","명령조","권리에 대한 의식","제약에 대한 의식"]}]}},{"id":"sample_w11","week":"11주차","data":{"title":"불평등과 사회계층: 건강과 수명","title_zh":"不平等与社会阶层：健康与寿命","one_line":{"ko":"소득과 직장 지위가 낮을수록 더 아프고 더 일찍 죽는다. 이 격차는 개인의 습관이 아니라 통제력, 몸에 쌓이는 스트레스, 병을 피할 자원, 의료 접근성 같은 사회적 조건이 만든다.","zh":"收入和职位越低，越容易生病、越早死亡。这种差距不是个人习惯造成的，而是控制力、身体里积累的压力、躲避疾病的资源、看病是否方便等社会条件造成的。"},"flow":[{"ko":"질문: 왜 소득과 지위가 다르면 건강과 수명도 다른가? (2쪽)","zh":"问题：为什么收入和地位不同，健康和寿命也不同？（第2页）"},{"ko":"답⓪ 가난한 사람은 일찍 죽는다: 1842년 자료와 블랙 보고서의 네 가지 설명 (3쪽)","zh":"回答⓪ 穷人死得早：1842年的数据和布莱克报告的四种解释（第3页）"},{"ko":"그런데 가난하지 않은 공무원 안에서도 직급이 낮을수록 더 죽는다: 화이트홀 연구 (4–6쪽)","zh":"但是，就算都是不穷的公务员，职级越低死得越多：白厅研究（第4–6页）"},{"ko":"답① 지위가 낮으면 통제력이 없고, 만성 스트레스가 몸을 상하게 한다: 마멋 (6–7쪽)","zh":"回答① 地位低就没有控制力，长期压力伤害身体：马默特（第6–7页）"},{"ko":"답③ 무엇이 병을 일으키든 그것을 피할 자원이 지위를 따라 나뉜다: 근본 원인 이론 (8–9쪽)","zh":"回答③ 不管什么引起疾病，躲开它的资源都按地位分配：根本原因理论（第8–9页）"},{"ko":"답② 불이익이 평생 몸에 쌓이고 쌓이는 속도가 집단마다 다르다: 웨더링 (10쪽)","zh":"回答② 不利条件一辈子积累在身体里，不同群体积累的速度不同：风化（第10页）"},{"ko":"그 결과는 숫자로 보인다: 소득별 수명, 지역별 의료, 산업재해 (11–14쪽)","zh":"结果可以用数字看到：不同收入的寿命、不同地区的医疗、工伤（第11–14页）"},{"ko":"마지막으로 남과 비교되는 상대적 위치와 수치심이 건강과 폭력에 미치는 영향 (15–16쪽)","zh":"最后：和别人比较的相对位置、羞耻感，对健康和暴力的影响（第15–16页）"}],"sections":[{"page":"1–2","title_ko":"생명력 불평등: 이 수업의 질문","title_zh":"生命力不平等：这节课的问题","question_ko":"왜 소득이나 직장 지위가 다른 사람들은 건강과 수명도 다른가?","question_zh":"为什么收入或职位不同的人，健康和寿命也不同？","ko":"생명력 불평등이란 누구는 건강하게 오래 살 수 있고, 누구는 질병과 조기 사망에 더 많이 노출되는, 사회적 조건이 만든 기회의 불평등이다. 이것은 사망률, 기대수명, 건강수명, 아기의 출생 체중과 성장으로 잰다. 교수님은 이 수업의 질문에 네 가지 답을 미리 보여 준다. 답⓪은 가난하면 일찍 죽는다는 오래된 관찰이다. 답①은 지위가 낮으면 통제력이 없고 만성 스트레스가 몸을 상하게 한다는 것이다. 답②는 불이익이 평생 몸에 쌓이고 그 속도가 집단마다 다르다는 것이다. 답③은 무엇이 병을 일으키든 그것을 피할 자원이 지위를 따라 나뉜다는 것이다. 뒤의 쪽들은 모두 이 네 가지 답 가운데 하나를 설명한다.","zh":"「生命力不平等」是指：有的人能健康地活很久，有的人更容易生病、早死，这是社会条件造成的机会不平等。它用死亡率、预期寿命、健康寿命、婴儿出生体重和成长来衡量。教授先给出这节课问题的四个答案：⓪ 穷人死得早（很早就有人观察到）；① 地位低就没有控制力，长期压力伤害身体；② 不利条件一辈子积累在身体里，不同群体积累的速度不同；③ 不管什么引起疾病，躲开疾病的资源都按地位分配。后面的每一页，都是在解释这四个答案中的一个。","numbers":[],"next_ko":"→ 그래서 먼저 가장 오래된 답⓪, 가난한 사람은 정말 일찍 죽는가부터 본다.","next_zh":"→ 所以先看最早的答案⓪：穷人真的死得早吗？","exam":true,"why":"这一页是整节课的地图，用「四个答案」组织答案会很清楚。"},{"page":"3","title_ko":"오래된 관찰과 블랙 보고서","title_zh":"很早的观察和布莱克报告","question_ko":"가난한 사람은 정말 일찍 죽는가? 그렇다면 왜인가?","question_zh":"穷人真的死得早吗？如果是，为什么？","ko":"1842년 자료를 보면 같은 시기에도 계층과 지역에 따라 평균 사망 연령이 크게 달랐다. 엥겔스(1845)는 위험한 조건 때문에 노동자가 일찍 죽는 것을 사회가 알면서도 그대로 둔다면 그것을 개인의 불운이라고 할 수 있는지 물었고, 노동자들은 이것을 사회적 살인이라고 불렀다. 비르호(1848)는 의학은 사회과학이며 정치는 큰 규모의 의학이라고 말했다. 안토노프스키(1967)는 약 서른 편의 연구에서 거의 예외 없이 하층의 사망률이 높고 기대수명이 짧으며, 격차가 중년에 가장 크다는 것을 확인했다. 1980년 영국 블랙 보고서는 이 격차를 네 가지로 설명했다. 첫째 착시는 격차가 재는 방식 때문에 생긴 것이라는 설명이다. 둘째 선택은 건강한 사람이 올라가고 아픈 사람이 내려간다는, 즉 나쁜 건강이 낮은 지위로 이어진다는 설명이다. 셋째 물질과 구조는 소득, 주거, 일터의 조건이 몸을 상하게 한다는 설명이다. 넷째 문화와 행동은 흡연, 음주, 식습관, 운동이 계층마다 다르다는 설명이다.","zh":"1842年的数据显示，同一时期，不同阶层和地区的平均死亡年龄差别很大。恩格斯（Engels，1845）问：如果社会明知危险的条件让工人早死却放着不管，这还能说是个人运气不好吗？工人把这叫作「社会性谋杀」。菲尔绍（Virchow，1848）说：医学是社会科学，政治是大规模的医学。安东诺夫斯基（Antonovsky，1967）看了约30篇研究，几乎都发现下层死亡率高、预期寿命短，而且差距在中年最大。1980年英国布莱克报告（Black Report）用四种说法解释这个差距：① 错觉（착시）：差距是测量方法造成的，例如死亡证明和人口普查对同一个人的职业写法不同；② 选择（선택）：健康的人往上走、生病的人往下掉，也就是「健康差 → 地位低」，方向是反的；③ 物质与结构：收入、住房、工作条件伤害身体；④ 文化与行为：吸烟、喝酒、饮食、运动在不同阶层不一样。","numbers":[{"ko":"맨체스터(공업 도시) 평균 사망 연령: 전문직·젠트리 38세, 상인·농민 20세, 노동자·직인·하인 17세 → 같은 도시 안에서 21년 차이","zh":"曼彻斯特（工业城市）平均死亡年龄：专业人士和乡绅38岁，商人和农民20岁，工人、工匠、仆人17岁 → 同一个城市差21年"},{"ko":"같은 노동자라도 러틀랜드(농촌) 38세, 맨체스터 17세 → 사는 곳과 일하는 조건이 수명을 바꾼다","zh":"同样是工人，拉特兰（农村）38岁，曼彻斯特17岁 → 住在哪里、在什么条件下工作会改变寿命"}],"next_ko":"→ 그렇다면 가난만이 문제인가? 가난하지 않은 사람들 사이에서도 차이가 있는지 화이트홀 연구로 확인한다.","next_zh":"→ 那么只是贫穷的问题吗？用白厅研究看看不穷的人之间有没有差距。","exam":true,"why":"布莱克报告的四种解释是典型的「区分和说明」题，要能一个个举例。"},{"page":"4–5","title_ko":"화이트홀 연구: 계단식 경사","title_zh":"白厅研究：阶梯式坡度","question_ko":"가난하지 않은 공무원들 사이에서도 직급이 다르면 건강이 다른가?","question_zh":"就算都是不穷的公务员，职级不同健康也不同吗？","ko":"화이트홀 연구는 런던의 영국 중앙정부 공무원 1만 7,530명(모두 남성)을 1960년대 후반부터 장기간 추적한 연구이다. 당시 통념은 고위직이 책임이 무겁고 의사결정 압박이 커서 심장병이 경영자의 병이라는 것이었다. 그러나 결과는 정반대였다. 약 10년 동안 직급이 한 단계 낮아질 때마다 관상동맥 질환(심장병) 사망률이 높아지는 계단식 차이가 나타났다. 맨 위에서 두 번째 직급도 맨 위보다 사망률이 높았고, 맨 아래 직급은 맨 위의 약 3배였다. 이 격차는 여러 사망 원인과 전체 사망에서도 나타났다. 그래서 질문이 바뀌었다. 이전 질문은 가난한 사람은 왜 더 아픈가였지만, 화이트홀 이후의 질문은 가난하지 않은 사람들도 직급이 다르면 왜 건강이 다른가이다.","zh":"白厅研究（Whitehall Study）从1960年代后期开始，长期追踪伦敦英国中央政府的17,530名公务员（全是男性）。当时大家以为高层责任重、决策压力大，所以心脏病被叫作「经营者的病」。但结果正好相反：大约10年里，职级每低一级，冠状动脉疾病（心脏病）死亡率就更高，出现「阶梯式差异」。第二高的职级也比最高职级死亡率高；最低职级大约是最高职级的3倍。这种差距在多种死因和总死亡里都出现。所以问题变了：以前问「穷人为什么更容易生病」，白厅研究之后要问「不穷的人，职级不同为什么健康也不同」。","numbers":[{"ko":"10년 안 심장병 사망: 최고위 행정직 2.2%, 전문·집행직 3.6%, 사무직 4.9%, 기타 하위직 6.6% → 한 단계씩 계단처럼 올라간다","zh":"10年内心脏病死亡：最高行政职2.2%、专业和执行职3.6%、事务职4.9%、其他低职级6.6% → 一级一级像楼梯一样往上"},{"ko":"10년 안 전체 사망: 4.7% → 8.0% → 11.7% → 15.6% → 맨 아래가 맨 위의 3배가 넘는다","zh":"10年内总死亡：4.7% → 8.0% → 11.7% → 15.6% → 最低职级是最高职级的3倍多"}],"next_ko":"→ 모두 공무원인데 왜 차이가 날까? 다음 쪽은 절대적 결핍으로는 설명할 수 없는 이유와 마멋의 답을 본다.","next_zh":"→ 都是公务员，为什么还有差距？下一页看为什么不能用「绝对匮乏」解释，以及马默特的回答。","exam":true,"why":"数字具体、结论清楚，最适合出「说明研究结果」的论述题。"},{"page":"6–7","title_ko":"마멋: 통제력, 지위 증후군, 원인의 원인","title_zh":"马默特：控制力、地位综合征、原因的原因","question_ko":"왜 절대적 결핍만으로는 설명되지 않는가? 그렇다면 무엇이 몸을 상하게 하는가?","question_zh":"为什么不能只用绝对匮乏解释？那是什么伤害了身体？","ko":"화이트홀 결과는 세 가지 이유로 절대적 결핍만으로 설명되지 않는다. 첫째, 모두 중앙정부 공무원이어서 실직자를 비교한 연구가 아니다. 둘째, 모두 국민보건서비스를 이용할 수 있어서 보험의 차이가 아니다. 셋째, 흡연, 혈압, 콜레스테롤, 비만 같은 위험요인을 통계적으로 통제한 뒤에도 경사가 상당 부분 남았다. 마멋은 이를 통제력과 지위 증후군으로 설명한다. 통제력은 내 일을 내가 얼마나 결정할 수 있는가이며, 낮은 직급일수록 해야 할 일과 일하는 방식이 정해져 있을 수 있다. 지위 증후군은 직장과 사회에서 낮은 지위에 놓일수록 건강상 불이익을 겪는다는 것이며, 자율성과 사회적 참여라는 두 경로로 작동한다. 마멋은 『건강 격차』(2015)에서 원인의 원인을 보라고 한다. 심장병의 원인은 흡연, 고혈압, 운동 부족이지만, 왜 담배를 피우고 운동하지 않는지 물으면 교대근무, 불안정 고용, 안전하지 않은 동네, 만성적 시간 부족이 나온다. 해결책으로는 비례적 보편주의를 제안한다.","zh":"白厅的结果有三个理由不能只用「绝对匮乏」解释：① 他们都是中央政府公务员，不是拿失业者来比；② 都能用英国国民保健服务（NHS），不是有没有保险的差别；③ 把吸烟、血压、胆固醇、肥胖这些已知风险因素在统计上控制以后，坡度大部分还在。马默特（Marmot）用「控制力」和「地位综合征」来解释。控制力＝我能多大程度决定自己的工作；职级越低，要做什么、怎么做越是被规定好的。地位综合征＝在工作和社会中地位越低，健康越吃亏；它通过两条路发生作用：自主性（对自己生活的掌控感）和社会参与（作为完整成员被接纳和认可）。马默特在《健康差距》（2015）里说要看「原因的原因」：心脏病的原因是吸烟、高血压、缺乏运动；但再问为什么吸烟、为什么不运动，就会看到轮班工作、不稳定就业、不安全的社区、长期没有时间。他提出的办法是「比例普遍主义」。","numbers":[{"ko":"비례적 보편주의: 가장 어려운 사람만 도우면 그보다 조금 나은 사람의 격차가 남고, 모두에게 똑같이 주면 더 필요한 사람에게 부족하다 → 누구나 지원받되 더 어려운 사람에게 더 많이","zh":"比例普遍主义：只帮最困难的人，比他们好一点的人的差距还在；给所有人一样多，又不够给更需要的人 → 人人都帮，越困难帮得越多"}],"next_ko":"→ 이런 격차는 피할 수 있는 것인가? 다음 쪽은 WHO가 건강 격차를 왜 불공정하다고 보는지 설명한다.","next_zh":"→ 这种差距能避免吗？下一页看世界卫生组织为什么认为健康差距不公平。","exam":true,"why":"「为什么不能用绝对匮乏解释」的三个理由和控制力概念，常和白厅研究一起考。"},{"page":"8–9","title_ko":"WHO의 불형평과 근본 원인 이론","title_zh":"世卫组织的「不公平」和根本原因理论","question_ko":"건강 격차는 왜 불공정한가? 병의 종류가 바뀌어도 왜 격차는 남는가?","question_zh":"健康差距为什么不公平？疾病种类变了，差距为什么还在？","ko":"WHO 건강의 사회적 결정요인 위원회는 건강 격차가 대부분 피할 수 있는 것이므로 불공정하다고 본다. 화이트헤드(1992)는 불평등과 불형평을 구분한다. 나이가 다르면 건강이 다른 것은 자연스러운 차이지만, 사회적 조건 때문에 생겼고 줄일 수 있는데도 남아 있는 격차는 불형평이다. 위원회는 일상적 삶의 조건(출생·성장·노동·노화의 환경)을 개선하고, 권력·돈·자원의 불평등한 분배를 다루며, 문제를 측정하고 행동을 평가하라고 권고했다. 링크와 펠런(1995)의 근본 원인 이론은 사회적 지위가 특정 질병의 원인이라기보다 여러 질병을 예방하고 치료할 자원을 누가 갖느냐와 관련된다고 본다. 그래서 여러 질병과 관련되고, 여러 경로로 작동하며, 병과 위험요인이 바뀌어도 격차가 반복되고, 돈·정보·권한·인맥 같은 자원이 위험을 피하는 데 쓰인다. 코커럼은 흡연·운동·식습관은 개인이 고르지만 무엇을 고를 수 있는지는 소득·노동시간·사는 곳이 열어 주는 생활 기회에 달려 있다고 본다. 센의 역량 개념은 같은 소득이라도 건강 상태에 따라 실제로 할 수 있는 일이 다르다는 것을 보여 준다.","zh":"世界卫生组织（WHO）健康社会决定因素委员会认为：健康差距大部分是可以避免的，所以是不公平的。怀特黑德（Whitehead，1992）区分了「不平等」和「不公平（불형평）」：年龄不同、健康不同是自然的差别；但如果差距是社会条件造成的、本来可以减少却还存在，那就是「不公平」。委员会建议：① 改善日常生活条件（出生、成长、工作、变老的环境）；② 处理权力、金钱、资源分配不平等的问题，光靠卫生政策不够；③ 测量问题、评估行动、扩大知识基础。林克和费伦（Link & Phelan，1995）的根本原因理论认为：社会地位与其说是某种病的原因，不如说决定了谁拥有预防和治疗疾病的资源。所以它：① 和多种疾病有关；② 通过多种途径起作用；③ 疾病和风险因素变了，差距还会重复出现；④ 金钱、信息、权力、人脉等资源被用来躲开风险。科克汉姆（Cockerham）认为，吸烟、运动、饮食是个人选的，但能选什么，取决于收入、工作时间、住的地方带来的「生活机会」。森（Sen）的「能力」概念说明：收入一样，健康状况不同，实际上能做的事也不同。","numbers":[{"ko":"센의 예: 월 300만 원을 버는 두 사람 중 한 사람은 건강하고 한 사람은 치료에 돈과 시간을 써야 한다 → 소득이 같아도 실제로 할 수 있는 일은 다르다","zh":"森的例子：两个人每月都赚300万韩元，一个健康，一个要花钱花时间治病 → 收入一样，实际能做的事不一样"}],"next_ko":"→ 지위의 차이는 어떻게 몸 안에 쌓이는가? 제로니머스의 웨더링으로 답②를 본다.","next_zh":"→ 地位差距是怎样积累到身体里的？用杰罗尼默斯的「风化」看答案②。","exam":true,"why":"根本原因理论的四个特征、不平等和不公平的区别，都是概念说明题。"},{"page":"10","title_ko":"제로니머스의 관찰과 웨더링","title_zh":"杰罗尼默斯的观察和「风化」","question_ko":"불이익은 어떻게 몸에 쌓이고, 왜 집단마다 속도가 다른가?","question_zh":"不利条件怎样积累在身体里？为什么不同群体速度不同？","ko":"당시 통념은 십대에 출산하면 아기와 산모의 건강이 나쁘다는 것이었고, 그래서 십대 출산을 줄이는 정책이 강조되었다. 그러나 제로니머스는 흑인 여성의 경우 십대, 특히 십대 후반에 낳았을 때 아기가 가장 건강했고, 20대에서 30대 초반으로 갈수록 아기가 사망할 위험이 커진다는 것을 관찰했다. 백인 여성에게는 나이가 들수록 위험이 커지는 경향이 나타나지 않았다. 저소득 지역의 흑인 여성은 나이에 따른 저체중 출생 위험의 증가가 가장 가팔랐다. 제로니머스는 이를 웨더링으로 설명한다. 차별과 불리한 생활조건에서 스트레스가 오랫동안 반복되면 몸에 부담이 쌓이고 건강의 악화가 더 일찍 나타난다는 것이다. 알로스타시스는 위험한 상황에서 심장이 빨리 뛰고 혈압이 오르는 정상적인 조절 반응이다. 그러나 스트레스가 너무 자주 반복되고 회복할 시간이 부족하면 그 대응 과정에서 몸에 부담이 누적되는데, 이것이 알로스타틱 부하이다.","zh":"当时大家以为十几岁生孩子对婴儿和妈妈都不好，所以政策强调减少青少年生育。但杰罗尼默斯（Geronimus）发现：黑人女性在十几岁、特别是十几岁后半生孩子时，婴儿最健康；从20多岁到30岁出头，婴儿死亡的风险越来越大。白人女性没有这种「年龄越大风险越大」的趋势。低收入地区的黑人女性，低出生体重的风险随年龄上升得最陡。她用「风化」（웨더링，weathering）来解释：在歧视和不利的生活条件下，压力长期反复，身体负担不断积累，健康变差会来得更早。「异稳态」（알로스타시스）是遇到危险时心跳加快、血压升高的正常调节反应；但如果压力太频繁、没有时间恢复，应对过程本身就让身体负担越积越多，这叫「异稳态负荷」（알로스타틱 부하）。","numbers":[{"ko":"저소득 지역 흑인 여성: 15세에서 34세로 가면 저체중 출생 위험이 약 3배 → 같은 나이 듦도 집단에 따라 몸에 다르게 쌓인다","zh":"低收入地区黑人女性：从15岁到34岁，低出生体重风险约变成3倍 → 同样是变老，在不同群体身体里积累得不一样"}],"next_ko":"→ 이렇게 쌓인 격차는 수명 숫자로 어떻게 나타나는가? 한국과 미국의 소득별 수명을 본다.","next_zh":"→ 积累起来的差距，在寿命数字上是什么样？看韩国和美国不同收入的寿命。","exam":false,"why":""},{"page":"11","title_ko":"소득과 수명: 평균수명과 건강수명","title_zh":"收入与寿命：平均寿命和健康寿命","question_ko":"소득에 따라 수명은 얼마나 다른가? 무엇으로 재야 하는가?","question_zh":"收入不同，寿命差多少？应该用什么来衡量？","ko":"한국에서 소득 상위 20%와 하위 20%의 기대수명 격차는 6.48년(2017)이고, 건강수명 격차는 약 8.1년(2018)에서 8.4년(2022)으로 더 크다. 기대수명 격차는 2004년 6.24년에서 2030년 6.73년으로 커질 것으로 예상되며, 건강수명 격차의 2030년 목표는 7.6년이다. 미국에서 40세의 기대여명은 가구소득이 높을수록 길어서, 가장 낮은 쪽은 남성 32.7년과 여성 38.8년, 가장 높은 쪽은 남성 47.3년과 여성 48.9년이다. 상위 1%와 하위 1%의 차이는 남성 14.6년, 여성 10.1년이다. 2001~2014년에 늘어난 기대여명도 상위 5%는 남성 2.34년과 여성 2.91년이지만, 하위 5%는 남성 0.32년과 여성 0.04년에 그쳤다. 그래서 평균수명으로 재느냐 건강수명으로 재느냐가 중요하다. 두 사람이 모두 80세까지 살아도 한 사람은 75세까지 건강했고 다른 사람은 65세부터 질병으로 제약을 받았다면 건강하게 산 기간은 다르다.","zh":"韩国收入最高20%和最低20%的人：预期寿命差6.48年（2017），健康寿命差约8.1年（2018）到8.4年（2022），比预期寿命差得更多。预期寿命差距从2004年的6.24年，预计到2030年变成6.73年；健康寿命差距的2030年目标是7.6年。美国：40岁时的「预期余命」（기대여명，还能活多少年）收入越高越长，最低收入的男性32.7年、女性38.8年，最高收入的男性47.3年、女性48.9年。最高1%和最低1%：男性差14.6年，女性差10.1年。2001–2014年增加的预期余命，最高5%男性2.34年、女性2.91年，最低5%只有男性0.32年、女性0.04年。所以用平均寿命还是健康寿命来衡量很重要：两个人都活到80岁，一个到75岁都健康，一个从65岁就被疾病限制，健康地活着的时间就不一样。","numbers":[{"ko":"한국 건강수명 격차 8.4년(2022) > 기대수명 격차 6.48년(2017) → 가난한 사람은 더 일찍 죽을 뿐 아니라 더 오래 아프다","zh":"韩国健康寿命差8.4年（2022）> 预期寿命差6.48年（2017）→ 穷人不只死得早，生病的时间也更长"},{"ko":"미국 2001~2014년 늘어난 기대여명: 상위 5% 남성 2.34년, 하위 5% 남성 0.32년 → 수명이 늘어난 혜택도 부자에게 몰렸다","zh":"美国2001–2014年增加的预期余命：最高5%男性2.34年，最低5%男性0.32年 → 寿命增加的好处也集中在富人身上"}],"next_ko":"→ 사는 지역에 따라서도 차이가 난다. 다음은 한국의 지역 간 의료 접근성과 산업재해이다.","next_zh":"→ 住在哪里也会有差距。下一页看韩国地区之间的医疗可及性和工伤。","exam":false,"why":""},{"page":"12–14","title_ko":"지역 간 의료 접근성과 산업재해","title_zh":"地区间看病的难易和工伤","question_ko":"한국에서는 사는 곳과 일하는 곳에 따라 어떤 격차가 생기는가?","question_zh":"在韩国，住的地方和工作的地方会带来哪些差距？","ko":"하트(1971)의 역의료법칙은 의료가 꼭 필요한 곳에 오히려 좋은 의료가 부족할 수 있고, 의료가 시장에 맡겨질수록 심해진다는 것이다. 한국에는 응급의료기관까지 이동 시간이 길어 치료 기회가 달라지는 응급의료 취약지가 있다. 분만 의료 취약지는 250개 시군구 가운데 108곳(2025)인데, 이것은 병원이 한 곳도 없는 곳의 수가 아니다. 분만 진료 의료기관은 436곳(2025)으로 2015년보다 184곳 줄었다. 치료가능 사망률은 제때 적절한 진료를 받았다면 막을 수 있었던 사망인데, 2015년 서울은 인구 10만 명당 44.6명, 충북은 58.5명이었다. 기사로 본 사례에서 출생아 10만 명당 모성사망자 수는 제주 16.8명, 강원 15.4명, 서울 8.0명이었다. 강원 속초에서는 양수가 터진 임신부가 병원을 약 2시간 찾아 헤매다 헬기로 서울에 옮겨졌다. 일하는 곳의 격차도 크다. 2025년 재해조사 대상 사고사망자는 605명으로 하루 평균 약 1.7명이며, 약 58%가 작은 사업장이나 작은 공사 현장에서 일어났다. 김승섭은 사회역학이 해고 노동자, 위험 직군, 재난 생존자, 소수자처럼 조사되지 않은 사람의 건강 문제를 드러내야 한다고 말한다.","zh":"哈特（Hart，1971）的「逆向医疗法则」：越需要医疗的地方，好的医疗反而越少；医疗越交给市场，这种情况越严重。韩国有「急救医疗薄弱地区」：到急救机构要很久，治疗机会就不同。「分娩医疗薄弱地区」在250个市郡区中有108个（2025）——注意，这不是「完全没有医院」的地区数量。能接生的医疗机构有436家（2025），比2015年少了184家。「可治疗死亡率」是指如果及时得到适当治疗本来可以避免的死亡：2015年首尔每10万人44.6人，忠北58.5人。新闻案例：每10万名新生儿的孕产妇死亡人数，济州16.8人、江原15.4人、首尔8.0人。江原道束草一位羊水破了的孕妇，找医院找了约2小时，最后用直升机送到首尔。工作场所的差距也很大：2025年工伤调查中的事故死亡者605人，平均每天约1.7人，约58%发生在小企业或小工地。金承燮（김승섭）说，社会流行病学要把被解雇的工人、危险职业、灾难幸存者、少数群体这些「没被调查的人」的健康问题找出来。","numbers":[{"ko":"치료가능 사망률: 서울 44.6명, 충북 58.5명(2015, 인구 10만 명당) → 약 1.3배, 사는 곳이 살 기회를 바꾼다","zh":"可治疗死亡率：首尔44.6人，忠北58.5人（2015，每10万人）→ 约1.3倍，住的地方改变活下来的机会"},{"ko":"강원 환자 재이송(월평균): 2022년 14.3건 → 2023년 21.3건 → 2024년 1~9월 48.7건, 가장 많은 사유는 전문의 부재(34%)","zh":"江原道患者「再转送」（月平均）：2022年14.3件 → 2023年21.3件 → 2024年1–9月48.7件，最多的原因是没有专科医生（34%）"},{"ko":"산업재해 사고사망자 605명 중 하청 노동자 282명(46.6%, 보도) → 위험이 아래로 내려간다","zh":"工伤事故死亡605人中，分包工人282人（46.6%，新闻报道）→ 危险被转给下面的人"}],"next_ko":"→ 마지막으로, 물질적 조건 말고 남과 비교되는 마음의 부담도 건강을 해치는가? 윌킨슨과 길리건을 본다.","next_zh":"→ 最后：除了物质条件，和别人比较带来的心理负担也会伤害健康吗？看威尔金森和吉利根。","exam":false,"why":""},{"page":"15–16","title_ko":"윌킨슨: 상대적 위치와 사회적 불안","title_zh":"威尔金森：相对位置和社会焦虑","question_ko":"왜 절대 소득보다 남들과 견준 위치가 건강에 중요한가?","question_zh":"为什么比起绝对收入，和别人比较的位置对健康更重要？","ko":"윌킨슨은 세 가지 심리사회적 위험요인을 든다. 낮은 사회적 지위(서열에서의 위치, 통제력 부족과 평가받는 압박), 약한 사회적 유대(친밀한 관계와 소속의 부재, 고립), 열악한 유년기 경험(생애 초기의 스트레스 노출)이다. 그는 두 가지 관찰을 비교한다. 부유한 나라들 사이에서는 평균 소득이 높다고 수명이 뚜렷이 길지 않지만, 같은 나라 안에서는 소득이 높을수록 건강했다. 그래서 윌킨슨은 절대 액수보다 남들과 견준 상대적 위치가 중요하다고 해석한다. 세 요인은 모두 남들이 나를 어떻게 보는지에 대한 불안, 곧 사회적 불안에서 나온다. 사회평가 위협은 다른 사람 앞에서 평가받는데 그 평가를 내가 통제할 수 없는 상황이며, 이때 스트레스 호르몬 반응이 크게 나타날 수 있다. 윌킨슨과 피킷은 소득 격차가 커지면 지위 비교와 평가 불안이 늘고 만성 스트레스가 늘 수 있다는 가설을 세웠다. 길리건은 수감자들이 다른 사람을 공격한 이유로 나를 무시했기 때문이라고 답했다고 전하며, 폭력은 무시당해 깎인 체면과 자존감을 지키거나 되찾으려는 시도라고 본다.","zh":"威尔金森（Wilkinson）提出三种心理社会风险因素：① 社会地位低（在等级中的位置、缺乏控制力、被评价的压力）；② 社会联系弱（没有亲密关系和归属感、孤立）；③ 童年经历差（生命早期暴露在压力下）。他比较两个观察：富裕国家之间，平均收入高，寿命并没有明显更长；但在同一个国家里，收入越高越健康。所以威尔金森认为，比起绝对金额，和别人比较的「相对位置」更重要。这三种因素都来自「别人怎么看我」的焦虑，也就是社会焦虑。「社会评价威胁」是指在别人面前被评价，而评价怎么进行我控制不了的情况，这时压力激素反应会很强。威尔金森和皮克特（Pickett）的假设是：收入差距扩大 → 地位比较和评价焦虑增加 → 长期压力可能增加。吉利根（Gilligan）转述囚犯的回答：「为什么攻击别人？」「因为他看不起我。」他认为暴力是想保住或找回被无视、被伤害的面子和自尊。","numbers":[{"ko":"미국 남성 40세 기대여명: 평균 가구소득이 가장 낮은 쪽 32.7년, 가장 높은 쪽 46.5년 → 같은 나라 안에서는 소득이 높을수록 오래 산다","zh":"美国男性40岁预期余命：家庭平均收入最低的一端32.7年，最高的一端46.5年 → 在同一个国家里，收入越高活得越久"}],"next_ko":"→ 정리: 건강 격차는 통제력, 몸에 쌓이는 스트레스, 병을 피할 자원, 사는 곳과 일하는 곳, 상대적 위치라는 사회적 조건이 만든다.","next_zh":"→ 总结：健康差距是由控制力、身体里积累的压力、躲避疾病的资源、住的地方和工作的地方、相对位置这些社会条件造成的。","exam":false,"why":""}],"korea":[{"ko":"응급실 뺑뺑이","zh":"韩国新闻常用的说法：急救车把病人送到医院，但医院没有医生或床位，只好转到别的医院，一家一家地「转圈」。课件里叫「재이송」（再转送）。和中国说的「到处找医院、被推来推去」差不多。"},{"ko":"119","zh":"韩国的急救和消防电话（相当于中国的120急救 + 119消防合在一起）。"},{"ko":"시·군·구 / 시군구","zh":"韩国的地方行政单位：市、郡、区。250个市郡区大概可以理解为全国的「市县区」。"},{"ko":"강원·제주","zh":"江原道是多山、人口少的地区，济州是岛。这些地方大医院少，所以产妇和急救病人常常要去首尔。可以和中国偏远县城去省会大医院看病比较。"},{"ko":"하청 노동자","zh":"分包工人：大公司把工作包给小公司，小公司的工人去做。危险的工作常常给他们做。"}],"confusions":[{"ko":"불평등 ≠ 불형평","zh":"「불평등」只是有差别；「불형평」是社会条件造成、本来能减少却还存在的不公平差距。写答案时不要混用。"},{"ko":"기대수명 · 건강수명 · 기대여명","zh":"预期寿命＝平均能活多久；健康寿命＝能健康地活多久；기대여명＝从某个年龄（这里是40岁）开始还能活多少年。美国的数据是「기대여명」，不要写成「기대수명」。"},{"ko":"분만 의료 취약지 108곳","zh":"不是「108个地方完全没有医院」，而是接生医疗条件不够的地区有108个。"},{"ko":"블랙 보고서의 「선택」","zh":"不是「个人选择生活方式」，而是「健康状况决定社会地位」（健康的人往上、生病的人往下），方向和其他解释相反。"},{"ko":"알로스타시스 vs 알로스타틱 부하","zh":"前者是正常的身体调节反应；后者是压力太多、来不及恢复时积累的负担。"},{"ko":"경사 / 계단식","zh":"这里的「경사」不是「喜事」，是「坡度」：职级一级一级往下，死亡率一级一级往上。"},{"ko":"사는 곳","zh":"这里的「사는」来自「살다（住、生活）」，「사는 곳」＝住的地方，不是「사다（买）」。"}],"points":[{"ko":"생명력 불평등의 뜻과 네 가지 답(답⓪~③)이 각각 어느 내용으로 이어지는지","zh":"生命力不平等的意思，四个答案分别对应哪部分内容","page":"2"},{"ko":"블랙 보고서의 네 가지 설명: 착시, 선택, 물질과 구조, 문화와 행동","zh":"布莱克报告的四种解释","page":"3"},{"ko":"화이트홀 연구의 계단식 차이와 숫자(심장병 2.2%→6.6%, 전체 4.7%→15.6%)","zh":"白厅研究的阶梯式差异和数字","page":"4–5"},{"ko":"절대적 결핍으로 설명되지 않는 세 가지 이유와 마멋의 통제력·지위 증후군","zh":"不能用绝对匮乏解释的三个理由，马默特的控制力和地位综合征","page":"6"},{"ko":"원인의 원인과 비례적 보편주의","zh":"原因的原因和比例普遍主义","page":"7"},{"ko":"불평등과 불형평의 차이(화이트헤드), WHO의 세 가지 권고","zh":"不平等和不公平的区别，世卫组织的三项建议","page":"8"},{"ko":"링크와 펠런의 근본 원인 이론과 네 가지 특징","zh":"根本原因理论和四个特征","page":"9"},{"ko":"웨더링과 알로스타틱 부하","zh":"风化和异稳态负荷","page":"10"}],"words":[{"ko":"생명력 불평등","zh":"生命力不平等","explain":"有人能健康长寿，有人容易生病早死，这是社会条件造成的机会不平等","example":"생명력 불평등은 사회적 조건이 만든 기회의 불평등이다."},{"ko":"기대수명","zh":"预期寿命","explain":"平均能活多少年","example":"기대수명 격차는 6.48년(2017)이다."},{"ko":"건강수명","zh":"健康寿命","explain":"能健康地活多少年，不算被疾病限制的时间","example":"건강수명 격차는 8.4년(2022)이다."},{"ko":"기대여명","zh":"预期余命","explain":"从某个年龄开始，平均还能活多少年","example":"40세의 기대여명은 소득이 높을수록 길다."},{"ko":"사회적 살인","zh":"社会性谋杀","explain":"社会明知危险条件会让工人早死，却放着不管","example":"노동자들은 이것을 사회적 살인이라고 불렀다."},{"ko":"블랙 보고서","zh":"布莱克报告","explain":"1980年英国关于健康不平等的报告，提出四种解释","example":"블랙 보고서는 격차를 네 가지로 설명했다."},{"ko":"착시","zh":"错觉","explain":"差距只是测量方法造成的","example":"착시는 격차가 재는 방식 때문에 생긴 것이라는 설명이다."},{"ko":"물질과 구조","zh":"物质与结构","explain":"收入、住房、工作条件直接伤害身体","example":"물질과 구조는 소득, 주거, 일터의 조건이 몸을 상하게 한다는 설명이다."},{"ko":"통념","zh":"一般看法、普遍观念","explain":"大多数人都相信的想法","example":"당시 통념은 심장병이 경영자의 병이라는 것이었다."},{"ko":"계단식 차이","zh":"阶梯式差异","explain":"每低一级，差距就再大一点，像楼梯一样","example":"직급이 낮아질 때마다 계단식 차이가 나타났다."},{"ko":"관상동맥 질환","zh":"冠状动脉疾病（心脏病）","explain":"给心脏供血的血管出问题的病","example":"관상동맥 질환 사망률은 2.2%에서 6.6%까지 높아졌다."},{"ko":"절대적 결핍","zh":"绝对匮乏","explain":"缺少生活必需的东西，比如没钱、没医疗","example":"절대적 결핍만으로는 설명되지 않는다."},{"ko":"통제력","zh":"控制力","explain":"自己能决定自己工作的程度","example":"낮은 직급일수록 통제력이 낮을 수 있다."},{"ko":"지위 증후군","zh":"地位综合征","explain":"地位越低，健康越吃亏","example":"마멋은 이를 통제력과 지위 증후군으로 설명한다."},{"ko":"원인의 원인","zh":"原因的原因","explain":"个人行为背后的社会条件","example":"마멋은 원인의 원인을 보라고 한다."},{"ko":"불안정 고용","zh":"不稳定就业","explain":"随时可能失去的工作，比如短期合同","example":"교대근무, 불안정 고용이 원인의 원인이다."},{"ko":"비례적 보편주의","zh":"比例普遍主义","explain":"人人都支持，越困难支持越多","example":"해결책으로는 비례적 보편주의를 제안한다."},{"ko":"불형평","zh":"不公平（不公正的差距）","explain":"社会条件造成、本来能减少却还存在的差距","example":"줄일 수 있는데도 남아 있는 격차는 불형평이다."},{"ko":"근본 원인 이론","zh":"根本原因理论","explain":"社会地位通过资源反复造成健康差距","example":"링크와 펠런의 근본 원인 이론은 자원을 강조한다."},{"ko":"생활 기회","zh":"生活机会","explain":"实际上能选择什么","example":"무엇을 고를 수 있는지는 생활 기회에 달려 있다."},{"ko":"웨더링","zh":"风化（weathering）","explain":"长期压力积累在身体里，健康提早变差","example":"제로니머스는 이를 웨더링으로 설명한다."},{"ko":"알로스타틱 부하","zh":"异稳态负荷","explain":"压力太多、来不及恢复时，身体积累的负担","example":"회복할 시간이 부족하면 알로스타틱 부하가 쌓인다."},{"ko":"역의료법칙","zh":"逆向医疗法则","explain":"越需要医疗的地方，好医疗反而越少","example":"하트의 역의료법칙은 의료가 시장에 맡겨질수록 심해진다."},{"ko":"치료가능 사망률","zh":"可治疗死亡率","explain":"及时适当治疗本来可以避免的死亡","example":"치료가능 사망률은 서울 44.6명, 충북 58.5명이었다."},{"ko":"재이송","zh":"再转送","explain":"救护车送到第一家医院后，又转到别的医院","example":"재이송의 가장 많은 사유는 전문의 부재였다."},{"ko":"사회역학","zh":"社会流行病学","explain":"研究在什么环境里生活、工作，健康会怎样不同的学科","example":"김승섭은 사회역학을 소개한다."},{"ko":"상대적 위치","zh":"相对位置","explain":"和别人比较时自己所在的位置","example":"윌킨슨은 절대 액수보다 상대적 위치가 중요하다고 본다."},{"ko":"사회평가 위협","zh":"社会评价威胁","explain":"在别人面前被评价，却控制不了评价方式的情况","example":"사회평가 위협에서는 스트레스 호르몬 반응이 커질 수 있다."}],"questions":[{"q":"화이트홀 연구의 결과를 설명하고, 이를 절대적 결핍과 마멋의 통제력 개념으로 해석하시오.","q_zh":"说明白厅研究的结果，并用「绝对匮乏」和马默特的「控制力」概念来解释。","answer":"화이트홀 연구는 영국 중앙정부 공무원 1만 7,530명을 장기간 추적한 연구이다. 당시에는 책임이 무거운 고위직이 심장병에 더 잘 걸린다는 통념이 있었다. 그러나 결과는 정반대였다. 직급이 한 단계 낮아질 때마다 심장병 사망률이 2.2%, 3.6%, 4.9%, 6.6%로 높아지는 계단식 차이가 나타났다. 전체 사망률도 4.7%에서 15.6%로 높아졌다. 이 결과는 절대적 결핍만으로 설명되지 않는다. 모두 공무원이었고, 모두 국민보건서비스를 이용할 수 있었으며, 흡연과 혈압 같은 위험요인을 통제한 뒤에도 경사가 남았기 때문이다. 마멋은 이를 통제력으로 설명한다. 통제력은 내 일을 내가 얼마나 결정할 수 있는가이다. 낮은 직급일수록 해야 할 일과 일하는 방식이 정해져 있어 통제력이 낮다. 이러한 상태는 지위 증후군으로 이어져 건강상 불이익을 만든다. 정리하면, 화이트홀 연구는 가난하지 않은 사람들 사이에서도 지위와 통제력의 차이가 건강 격차를 만든다는 점에서 의미가 있다.","answer_zh":"白厅研究长期追踪了17,530名英国中央政府公务员。当时大家以为责任重的高层更容易得心脏病。但结果正好相反：职级每低一级，心脏病死亡率就从2.2%、3.6%、4.9%升到6.6%，出现阶梯式差异；总死亡率也从4.7%升到15.6%。这不能只用绝对匮乏解释：他们都是公务员，都能用国民保健服务，而且控制了吸烟、血压等风险因素以后坡度还在。马默特用控制力来解释：控制力是自己能多大程度决定自己的工作。职级越低，要做的事和做法越被规定，控制力越低，这会变成地位综合征，带来健康上的不利。总之，白厅研究说明，就算是不穷的人，地位和控制力的差异也会造成健康差距。","keywords":["화이트홀 연구","계단식 차이","2.2%","6.6%","절대적 결핍","국민보건서비스","통제력","지위 증후군"]},{"q":"링크와 펠런의 근본 원인 이론을 설명하고, 그 네 가지 특징을 서술하시오.","q_zh":"说明林克和费伦的根本原因理论，并叙述它的四个特征。","answer":"근본 원인 이론은 링크와 펠런이 1995년에 제시한 이론이다. 이 이론은 주된 병의 종류가 바뀌어도 소득과 지위에 따른 건강 격차가 왜 남는지를 설명한다. 사회적 지위는 특정 질병의 원인이라기보다 여러 질병을 예방하고 치료할 자원을 누가 갖느냐와 관련된다. 첫째, 근본 원인은 여러 질병과 관련된다. 둘째, 여러 경로로 작동한다. 셋째, 병과 위험요인이 달라져도 격차가 반복될 수 있다. 넷째, 돈·정보·권한·인맥 같은 자원이 위험을 피하는 데 쓰인다. 예를 들어 새로운 위험이 알려지면 자원이 많은 사람이 먼저 정보를 얻고 피할 수 있다. 정리하면, 근본 원인 이론은 사회적 지위가 자원을 통해 건강 격차를 반복해서 만든다는 점에서 중요하다.","answer_zh":"根本原因理论是林克和费伦在1995年提出的。它解释为什么主要疾病种类变了，收入和地位带来的健康差距还在。社会地位与其说是某种病的原因，不如说决定了谁拥有预防和治疗多种疾病的资源。四个特征：① 和多种疾病有关；② 通过多种途径起作用；③ 疾病和风险因素变了，差距还会重复出现；④ 金钱、信息、权力、人脉等资源被用来躲开风险。例如出现新的风险时，资源多的人先得到信息、先躲开。总之，根本原因理论的重要性在于：社会地位通过资源反复制造健康差距。","keywords":["링크와 펠런","근본 원인 이론","여러 질병","여러 경로","격차가 반복","돈·정보·권한·인맥"]},{"q":"불평등과 불형평의 차이를 설명하고, 한국의 지역 간 의료 접근성 사례로 불형평을 논하시오.","q_zh":"说明「不平等」和「不公平（불형평）」的区别，并用韩国地区间医疗可及性的例子论述「不公平」。","answer":"화이트헤드는 불평등과 불형평을 구분한다. 나이가 다르면 건강이 다른 것처럼 자연스러운 차이는 불평등이다. 그러나 사회적 조건 때문에 생겼고 줄일 수 있는데도 남아 있는 격차는 불형평이다. WHO 위원회도 건강 격차는 대부분 피할 수 있으므로 불공정하다고 본다. 한국의 지역 간 의료 접근성은 불형평의 예이다. 분만 의료 취약지는 250개 시군구 가운데 108곳이고, 분만 진료 의료기관은 2015년보다 184곳 줄었다. 치료가능 사망률은 서울 44.6명, 충북 58.5명으로 약 1.3배 차이가 났다. 출생아 10만 명당 모성사망자 수는 강원 15.4명, 서울 8.0명이었다. 이 차이는 몸의 차이가 아니라 의료기관과 전문의가 어디에 있는가라는 사회적 조건에서 생긴다. 하트의 역의료법칙처럼 의료가 필요한 곳에 오히려 의료가 부족하다. 정리하면, 지역 간 의료 격차는 사회적 조건 때문에 생겼고 줄일 수 있다는 점에서 불형평이다.","answer_zh":"怀特黑德区分了不平等和不公平。像年龄不同健康不同这样的自然差别是「不平等」；但社会条件造成、本来能减少却还存在的差距是「不公平」。世卫组织委员会也认为健康差距大部分能避免，所以不公平。韩国地区间看病难易就是不公平的例子：分娩医疗薄弱地区在250个市郡区中有108个，能接生的机构比2015年少了184家；可治疗死亡率首尔44.6人、忠北58.5人，差约1.3倍；每10万新生儿的孕产妇死亡人数江原15.4人、首尔8.0人。这些差距不是身体造成的，而是医院和专科医生在哪里这种社会条件造成的。正像哈特的逆向医疗法则，越需要医疗的地方医疗反而越少。总之，地区间医疗差距是社会条件造成的、能减少的，所以是不公平。","keywords":["화이트헤드","불평등","불형평","피할 수 있는","분만 의료 취약지","치료가능 사망률","역의료법칙"]}]}}];
+var SAMPLE = BUILTIN[BUILTIN.length - 1].data;
+
+var FEATURES = {
+  mat:   { icon: "📖", color: "var(--c1)", name: "课件学习", desc: "双语总结 · 考点 · 点单词看意思" },
+  exam:  { icon: "📝", color: "var(--c2)", name: "考试信息", desc: "에브리타임怎么看 + 登记考试信息" },
+  write: { icon: "✍️", color: "var(--c3)", name: "论述题练习", desc: "自己写 → 对照模范答案" },
+  words: { icon: "🃏", color: "var(--c4)", name: "生词本", desc: "不认识的单词都在这里" },
+  plan:  { icon: "🗓", color: "var(--c5)", name: "考试准备", desc: "两周计划 · 题型 · 考试当天" }
+};
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function load() {
+  try { var d = JSON.parse(localStorage.getItem(KEY)); if (d) { ["subjects", "items", "exams", "unknown", "plan", "sampleAns"].forEach(function (k) { D[k] = d[k] || {}; }); return; } } catch (e) {}
+  // 旧版本（没有科目文件夹）的数据：放进一个科目里
+  try {
+    var o = JSON.parse(localStorage.getItem("yuhak_helper_v3"));
+    if (o && o.items && Object.keys(o.items).length) {
+      var sid = "old"; D.subjects[sid] = { name: T("我的科目"), t: Date.now() };
+      Object.keys(o.items).forEach(function (id) {
+        var x = o.items[id];
+        if (x.data && x.data.sections && x.data.sections.length) D.items[id] = { sid: sid, week: x.name, data: x.data, raw: x.raw, answers: x.answers || {}, t: x.t };
+        if (x.examInfo) D.exams[id + "e"] = { sid: sid, name: x.name, info: x.examInfo, t: x.t, answers: {} };
+      });
+      D.unknown = o.unknown || {}; D.plan = o.plan || {}; save();
+    }
+  } catch (e) {}
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+var idSeq = 0;
+function newId() { idSeq++; return Date.now().toString(36) + idSeq; }
+var BUILTIN_ITEMS = {};
+function get(id) {
+  if (id && id.indexOf("sample") === 0) {
+    if (!BUILTIN_ITEMS[id]) BUILTIN.forEach(function (w) { if (w.id === id) BUILTIN_ITEMS[id] = { sid: "sample", week: w.week, data: w.data, sample: true, pdf: w.pdf }; });
+    var x = BUILTIN_ITEMS[id]; if (x) { D.sampleAns[id] = D.sampleAns[id] || {}; x.answers = D.sampleAns[id]; }
+    return x;
+  }
+  return D.items[id] || D.exams[id];
+}
+function subjName(sid) { return sid === "sample" ? T("示例") + "：" + "불평등과 사회계층" : (D.subjects[sid] ? D.subjects[sid].name : ""); }
+function itemsOf(sid) {
+  if (sid === "sample") return BUILTIN.map(function (w) { return w.id; });
+  return Object.keys(D.items).filter(function (id) { return D.items[id].sid === sid; }).sort(function (a, b) { return weekNum(D.items[a].week) - weekNum(D.items[b].week); });
+}
+function examsOf(sid) { return Object.keys(D.exams).filter(function (id) { return D.exams[id].sid === sid; }).sort(function (a, b) { return (D.exams[b].t || 0) - (D.exams[a].t || 0); }); }
+
+function toast(msg, icon) {
+  var t = $("toast");
+  t.innerHTML = (icon ? '<span class="tk">' + icon + '</span>' : "") + esc(msg);
+  t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(function () { t.style.display = "none"; }, 1600);
+}
+function copyText(t) {
+  var done = function () { toast(T("已复制，去ChatGPT粘贴"), "✓"); };
+  var fb = function () { var a = $("copyArea"); a.value = t; a.select(); try { document.execCommand("copy"); } catch (e) {} done(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fb); else fb();
+}
+
+// ---------- 给ChatGPT的请求：要它只输出 JSON，网站再把它变成学习页面 ----------
+var RULES = [
+  "规则：",
+  "1. 只根据课件内容，不要编造。课件里没有的学者、术语、数据不要写。",
+  "2. 顺着教授在课件里提的问题（例如「왜 ~인가」「그렇다면 ~?」），把内容讲成连贯的故事：从什么问题开始，概念之间怎么连接，得出什么结论。图表和数字要说明它们证明了什么。课件每一页都要包括在某个 section 里。",
+  "3. 韩语用简单、正式的书面语（~이다 / ~한다）。专业词、指标名称和数字都用课件原文的写法，不要换词（例如课件写「기대여명」就不要写成「기대수명」）。",
+  "4. 注意韩语容易看错的词（同形词、动词变形，例如「사는 힘」的「사는」是「사다=买」，不是「살다=活」），按上下文判断。外国学者的韩语音译名，先还原成外文，再用常用中文译名（例如 링크 = Link 林克，不是「链接」）。",
+  "5. 中文要自然、简单。中国学生不熟悉的韩国例子（地名、制度、俗语等），在 zh 里简单说明，可以和中国的情况对比。",
+  "6. 输出前，把每个 zh 和韩语原文再对一遍：同形词、动词变形有没有翻错（「사는 힘」是「购买的能力」，不是「生存能力」），数字和年份有没有改。"
+];
+var FORMAT = [
+  "【写多详细】这是给学生复习用的，要详细，不要只写几句概括：",
+  "- 每个 section 的 ko 写 6~10 句：先说这部分回答什么问题，再把每个概念、学者的观点、例子都解释清楚（是什么、为什么、和前面怎么连接）。zh 写同样的内容，不是缩写。",
+  "- 课件里的每个数字都要写进去，并在 numbers 里说明「这个数字证明了什么」。",
+  "- flow 用 5~8 步写出整节课的思路（问题 → 回答 → 下一个问题……），每步标页码。",
+  "",
+  "【输出格式】分成两个 JSON 代码块（都以 ```json 开头），前后不要写任何别的文字，不要用画布（canvas）。如果写完第一个就到长度限制，就停下，我说「继续」后再写第二个。",
+  "JSON 字符串里不要换行，不要用英文双引号，需要引用时用「」。",
+  "第一个代码块（总结）：",
+  "{\"title\": \"课件题目（韩语）\", \"title_zh\": \"中文\",",
+  " \"one_line\": {\"ko\": \"一两句话说清这节课的主题和结论\", \"zh\": \"中文\"},",
+  " \"flow\": [ {\"ko\": \"思路的一步（韩语，带页码）\", \"zh\": \"中文\"} ],",
+  " \"sections\": [ {\"page\": \"页码，例如 4–6\", \"title_ko\": \"小标题\", \"title_zh\": \"小标题\", \"question_ko\": \"这部分回答的问题\", \"question_zh\": \"中文\", \"ko\": \"详细的韩语说明，6~10句\", \"zh\": \"同样内容的中文说明\", \"numbers\": [ {\"ko\": \"数字 → 它证明了什么\", \"zh\": \"中文\"} ], \"next_ko\": \"→ 所以接下来为什么讲下一部分\", \"next_zh\": \"中文\", \"exam\": true或false, \"why\": \"为什么可能考（中文；exam为false就写空字符串）\"} ]}",
+  "第二个代码块（学习）：",
+  "{\"korea\": [ {\"ko\": \"课件里中国学生不熟悉的韩国说法、制度、地名、新闻用语\", \"zh\": \"中文说明，可以和中国的情况对比\"} ],",
+  " \"confusions\": [ {\"ko\": \"容易弄错的词或概念\", \"zh\": \"中文说明怎么区分\"} ],",
+  " \"points\": [ {\"ko\": \"考点（韩语，一句话）\", \"zh\": \"中文\", \"page\": \"页码\"} ],",
+  " \"words\": [ {\"ko\": \"单词\", \"zh\": \"中文意思\", \"explain\": \"简单的中文解释\", \"example\": \"课件或总结里的韩语例句\"} ],",
+  " \"questions\": [ {\"q\": \"论述题题目（韩语）\", \"q_zh\": \"中文\", \"answer\": \"模范答案（韩语，约500字）\", \"answer_zh\": \"中文意思\", \"keywords\": [\"答案里一定要有的关键词\"]} ]}",
+  "",
+  "数量：sections 6~10个（合起来覆盖课件每一页），其中只有最可能考的 3~5 个写 exam: true；points 6~8个；words 25~35个（专业词和难词，要在 sections 的 ko 里原样出现）；questions 3个；korea 和 confusions 各 3~7个（没有就写空数组）。",
+  "模范答案：结构是 定义 → 说明 → 例子 → 总结；题目有几个要求就都回答；用课件原文的说法和数字；相关内容可能分散在好几页（包括开头的提纲页），都要找出来；最后一句用「정리하면, ~라는 점에서 ~」。"
+];
+function promptMat(x) {
+  var info = x && x.examInfo && x.examInfo.trim() ? ["", "考试信息（来自에브리타임、学长学姐或教授），出 points 和 questions 时请优先参考：", x.examInfo.trim()] : [];
+  return ["我是在韩国大学上社会学课的中国留学生。请读我上传的课件（或者这段话后面的课件文字），帮我做学习资料。", ""]
+    .concat(RULES, info, [""], FORMAT).join("\n");
+}
+function promptExam(x) {
+  var brief = itemsOf(x.sid).map(function (id) { var it = get(id); return "- " + (it.week || "") + (it.data && it.data.title ? "：" + it.data.title : ""); }).join("\n");
+  return [
+    "我是在韩国大学上社会学课的中国留学生。下面是我从에브리타임（或学长学姐、教授）得到的考试信息。如果我上传了课件，请根据课件原文回答。",
+    "", "【考试信息】", x.info || "", "", "【这门课的课件（每周）】", brief || "（如果我上传了课件，请看课件）", "",
+    "请这样做：",
+    "1. 如果考试信息里有以前考过的具体题目，先给每一道题写模范答案（q 写原来的题目）。",
+    "2. 再按同样的题型，出新的预测题。题目总数 3~5 个。",
+    "3. 没有上传课件时，就根据题目本身回答；不确定的内容写「不确定」，不要编造。",
+    ""
+  ].concat(RULES, ["", "只输出一个 JSON 代码块（以 ```json 开头），前后不要写任何别的文字，不要用画布。JSON 字符串里不要换行，不要用英文双引号。格式：",
+    "{ \"points\": [ {\"ko\": \"考点（韩语）\", \"zh\": \"中文\", \"page\": \"页码\"} ], \"questions\": [ {\"q\": \"韩语题目\", \"q_zh\": \"中文\", \"answer\": \"模范答案（韩语，约400字）\", \"answer_zh\": \"中文意思\", \"keywords\": [\"关键词\"]} ], \"words\": [ {\"ko\": \"单词\", \"zh\": \"中文\", \"explain\": \"中文解释\", \"example\": \"韩语例句\"} ] }",
+    "数量：points 3~8个（和考试信息有关的放前面）；questions 3~5个（以前考过的题放前面）；words 10~20个（答案里需要会写的词）。",
+    "模范答案：定义 → 说明 → 例子 → 总结；题目有几个要求就都回答；用课件原文的说法和数字；最后一句用「정리하면, ~라는 점에서 ~」。"
+  ]).join("\n");
+}
+function promptReview(q, mine) {
+  return [
+    "请帮我批改我写的韩语论述题答案。请根据我上传的课件和下面的模范答案。",
+    "", "【题目】", q.q, "", "【模范答案】", q.answer, "", "【我的答案】", mine || "（还没写）", "",
+    "请用中文说明：",
+    "1. ✅ 哪里写对了  ❌ 缺了哪些内容或关键词（对照题目的每个要求）",
+    "2. ✍ 每个韩语问题都写「我的句子 → 改好的句子」，说明为什么",
+    "3. 最后给我一个改好的版本（韩语，每句下面写中文意思）"
+  ].join("\n");
+}
+var FIX_PROMPT = "你上面的回答格式不对，我的网站读不出来。请把同样的内容重新输出成我上面要求的 JSON 代码块（以 ```json 开头），格式一样。前后不要写任何别的文字，不要用画布，JSON 字符串里不要换行，不要用英文双引号。";
+
+// ChatGPT 的回答 → 数据。回答可能分成好几个代码块（或者说了「继续」分两次），每一块单独读，再合起来
+function jsonBlocks(t) {
+  var out = [], depth = 0, start = -1, inStr = false, escp = false;
+  for (var i = 0; i < t.length; i++) {
+    var c = t[i];
+    if (inStr) { if (escp) escp = false; else if (c === "\\") escp = true; else if (c === '"') inStr = false; continue; }
+    if (c === '"') { if (depth > 0) inStr = true; continue; }
+    if (c === "{") { if (depth === 0) start = i; depth++; }
+    else if (c === "}" && depth > 0) { depth--; if (depth === 0 && start >= 0) { out.push(t.slice(start, i + 1)); start = -1; } }
+  }
+  return out;
+}
+function parseResult(text) {
+  var t = String(text || "").replace(/```(json)?/gi, " ");
+  var merged = null;
+  jsonBlocks(t).forEach(function (b) {
+    var d = parseOne(b);
+    if (d && typeof d === "object") {
+      merged = merged || {};
+      Object.keys(d).forEach(function (k) {     // 「继续」以后同一个项目再出现：列表接在后面，不要覆盖
+        if (Array.isArray(merged[k]) && Array.isArray(d[k])) merged[k] = merged[k].concat(d[k]);
+        else if (merged[k] === undefined || merged[k] === "" || (typeof merged[k] === "object" && !Array.isArray(merged[k]) && !Object.keys(merged[k]).length)) merged[k] = d[k];
+      });
+    }
+  });
+  return merged || parseOne(t);
+}
+function parseOne(t) {
+  var a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b <= a) return null;
+  var j = t.slice(a, b + 1).split(String.fromCharCode(8232)).join(" ").split(String.fromCharCode(8233)).join(" ").replace(/[\r\n]+/g, " ").replace(/,\s*([}\]])/g, "$1");
+  try { return JSON.parse(j); } catch (e) {}
+  try { return JSON.parse(j.replace(/[“”]/g, '"')); } catch (e) { return null; }
+}
+function cleanData(d) {
+  d = d || {};
+  var arr = function (x) { return Array.isArray(x) ? x : []; };
+  var pair = function (x) { return x && (x.ko || x.zh); };
+  return {
+    title: d.title || "", title_zh: d.title_zh || "", one_line: d.one_line || {},
+    flow: arr(d.flow).filter(pair), korea: arr(d.korea).filter(pair), confusions: arr(d.confusions).filter(pair),
+    sections: arr(d.sections).filter(function (s) { return s && (s.ko || s.zh); }).map(function (s) { s.numbers = arr(s.numbers).filter(pair); return s; }),
+    points: arr(d.points).filter(function (p) { return p && (p.ko || p.zh); }),
+    words: (function () { var seen = {}; return arr(d.words).filter(function (w) { if (!w || !w.ko || !/[가-힣]/.test(w.ko) || seen[w.ko]) return false; seen[w.ko] = 1; return true; }); })(),
+    questions: arr(d.questions).filter(function (q) { return q && q.q; }).map(function (q) { q.keywords = arr(q.keywords); return q; })
+  };
+}
+
+// 韩语文字里的单词变成可以点的蓝色词
+function linkWords(text, id, words) {
+  var s = String(text || "");
+  if (!words.length) return esc(s);
+  var list = words.map(function (w, i) { return { k: w.ko, i: i }; }).sort(function (a, b) { return b.k.length - a.k.length; });
+  var out = "", pos = 0;
+  while (pos < s.length) {
+    var hit = null;
+    for (var n = 0; n < list.length; n++) { if (list[n].k && s.substr(pos, list[n].k.length) === list[n].k) { hit = list[n]; break; } }
+    if (hit) {
+      var unk = D.unknown[id + "|" + hit.k] ? " unk" : "";
+      out += '<span class="w' + unk + '" data-act="word" data-id="' + id + '" data-i="' + hit.i + '">' + esc(hit.k) + '</span>';
+      pos += hit.k.length;
+    } else { out += esc(s[pos]); pos++; }
+  }
+  return out;
+}
+
+// ---------- 共用零件 ----------
+function topBar(title, back, menu) {
+  return '<div class="top"><button class="icon-btn" data-act="back" data-to="' + back + '" aria-label="' + T("返回") + '">‹</button><h1>' + esc(title) + '</h1>' +
+    (menu ? '<button class="icon-btn" data-act="' + menu + '" aria-label="' + T("更多") + '">⋯</button>' : '<span class="icon-btn"></span>') + '</div>';
+}
+// 两步：① 打开ChatGPT（要说的话自动复制）② 把回答贴回来
+function askSteps(kind, field, btnText, pdfRequired) {
+  return '<div class="card"><h3><span class="badge">1</span>' + T("打开 ChatGPT，把话发过去") + '</h3><ol class="guide">' +
+      '<li>' + T("点下面的绿色按钮：ChatGPT 会打开，要对它说的话已经自动复制好了") + '</li>' +
+      '<li>' + T(pdfRequired ? "在 ChatGPT 里点「＋」，上传课件 PDF" : "有课件 PDF 的话，在 ChatGPT 里点「＋」上传（写得更准）") + '</li>' +
+      '<li>' + T("长按 ChatGPT 的输入框 → 粘贴 → 发送") + '</li></ol>' +
+      '<a class="btn btn-g" style="margin-top:10px" data-act="copyGo" data-kind="' + kind + '" href="https://chatgpt.com" target="_blank" rel="noopener">' + T("打开 ChatGPT") + '</a>' +
+      '<div class="ai-links"><a href="#" data-act="copyOnly" data-kind="' + kind + '">' + T("没有复制上？点这里再复制一次") + '</a></div></div>' +
+    '<div class="card"><h3><span class="badge">2</span>' + T("把 ChatGPT 的回答拿回来") + '</h3><ol class="guide">' +
+      '<li>' + T("等 ChatGPT 写完，点回答下面的复制图标（📋）") + '</li>' +
+      '<li>' + T("回到这里，粘贴到下面的框里") + '</li>' +
+      '<li>' + T("ChatGPT 说「还没写完」？给它发「继续」，把后面的回答也接着贴进来") + '</li></ol>' +
+      '<textarea id="' + field + '" style="margin-top:10px"></textarea>' +
+      '<div class="row"><button class="btn btn-g" data-act="' + (kind === "exam" ? "buildExam" : "build") + '">' + T(btnText) + '</button></div>';
+}
+function errBox(on) {
+  return on ? '<div class="err">' + T("格式不对，没能读出来。点下面的按钮，复制「重新输出」请求发给ChatGPT，再把新的回答贴过来。") +
+    '<div class="row"><button class="btn btn-w btn-sm" data-act="copyFix">' + T("复制「重新输出」请求") + '</button></div></div>' : "";
+}
+function weekNum(w) { var m = String(w || "").match(/\d+/); return m ? +m[0] : 999; }
+
+// ---------- 页面 ----------
+// 首页 = 功能宫格（课件学习 / 考试信息 / 论述题练习 / 生词本 / 考试准备）；每个功能里面按科目文件夹整理
+var FEATS = {
+  mat:   { icon: "📖", color: "var(--c1)", name: "课件学习", desc: "双语总结 · 考点 · 点单词看意思" },
+  exam:  { icon: "📝", color: "var(--c2)", name: "考试信息", desc: "에브리타임怎么看 + 添加考试信息" },
+  write: { icon: "✍️", color: "var(--c3)", name: "论述题练习", desc: "自己写 → 对照模范答案" },
+  words: { icon: "🃏", color: "var(--c4)", name: "生词本", desc: "不认识的单词都在这里" }
+};
+function render() {
+  var v = S.view, html;
+  if (v === "folder" && !(S.sid === "sample" || D.subjects[S.sid])) v = S.view = "feat";
+  if ((v === "item" || v === "exam") && !get(S.id)) v = S.view = "folder";
+  if (v === "home") html = viewHome();
+  else if (v === "feat") html = viewFeat();
+  else if (v === "folder") html = viewFolder();
+  else if (v === "item") html = viewItem();
+  else if (v === "exam") html = viewExamDetail(get(S.id));
+  else if (v === "eta") html = viewEta();
+  else html = viewPlan();
+  $("app").innerHTML = html;
+  fillSlides();
+}
+
+// ---------- 原来的课件幻灯片：在总结里每一部分上面显示 ----------
+// 示例课件：和网页一起发布的 PDF；学生的课件：自己选的 PDF，存在这台手机里（IndexedDB）
+var PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+var SLIDE_IMG = {}, PDF_DOC = {}, HAS_PDF = {}, pdfLoading = null, slideQueue = [], slideBusy = false;
+function loadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve();
+  if (pdfLoading) return pdfLoading;
+  var add = function (src) { return new Promise(function (ok, bad) { var t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = bad; document.head.appendChild(t); }); };
+  pdfLoading = add(PDFJS + "pdf.worker.min.js").then(function () { return add(PDFJS + "pdf.min.js"); });   // worker 先载入 → 在主线程里运行，不用另开 worker
+  return pdfLoading;
+}
+function idb(mode, fn) {
+  return new Promise(function (ok, bad) {
+    try {
+      var r = indexedDB.open("yuhak_pdf", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("pdf"); };
+      r.onsuccess = function () { var tx = r.result.transaction("pdf", mode); var q = fn(tx.objectStore("pdf")); tx.oncomplete = function () { ok(q && q.result); }; tx.onerror = function () { bad(tx.error); }; };
+      r.onerror = function () { bad(r.error); };
+    } catch (e) { bad(e); }
+  });
+}
+function pdfBytes(id, x) {
+  if (x && x.pdf) return fetch(x.pdf).then(function (r) { if (!r.ok) throw new Error("pdf"); return r.arrayBuffer(); });
+  return idb("readonly", function (st) { return st.get(id); }).then(function (b) { if (!b) throw new Error("none"); return b; });
+}
+function pdfDoc(id, x) {
+  if (PDF_DOC[id]) return PDF_DOC[id];
+  PDF_DOC[id] = loadPdfJs().then(function () { return pdfBytes(id, x); })
+    .then(function (buf) { return window.pdfjsLib.getDocument({ data: new Uint8Array(buf.slice ? buf.slice(0) : buf) }).promise; })
+    .catch(function (e) { delete PDF_DOC[id]; throw e; });
+  return PDF_DOC[id];
+}
+function hasSlides(id, x) { return !!(x && (x.pdf || x.hasPdf)); }
+function slideStrip(id, x, page) {
+  if (!hasSlides(id, x)) return "";
+  var r = pageRange(page); if (!r) return "";
+  var out = "";
+  for (var p = r[0]; p <= r[1] && p - r[0] < 4; p++) {
+    var key = id + "|" + p;
+    out += '<img class="slide" data-slide="' + key + '" data-act="zoom" alt="P.' + p + '"' + (SLIDE_IMG[key] ? ' src="' + SLIDE_IMG[key] + '"' : "") + '>';
+  }
+  return '<div class="slides">' + out + '</div>';
+}
+function fillSlides() {
+  var imgs = document.querySelectorAll ? document.querySelectorAll("img[data-slide]") : [];
+  Array.prototype.forEach.call(imgs, function (im) { if (!im.getAttribute("src")) slideQueue.push(im.getAttribute("data-slide")); });
+  runSlides();
+}
+function runSlides() {
+  if (slideBusy || !slideQueue.length) return;
+  var key = slideQueue.shift();
+  if (SLIDE_IMG[key]) { putSlide(key); return runSlides(); }
+  var i = key.lastIndexOf("|"), id = key.slice(0, i), p = +key.slice(i + 1), x = get(id);
+  slideBusy = true;
+  pdfDoc(id, x).then(function (doc) {
+    if (p > doc.numPages) return;
+    return doc.getPage(p).then(function (pg) {
+      var v = pg.getViewport({ scale: 1 }), sc = 900 / v.width, vp = pg.getViewport({ scale: sc });
+      var c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+      // intent "print"：不等画面刷新（requestAnimationFrame），后台或慢手机也能画完
+      var job = pg.render({ canvasContext: c.getContext("2d"), viewport: vp, intent: "print" }).promise;
+      var limit = new Promise(function (ok, bad) { setTimeout(function () { bad(new Error("slow")); }, 20000); });
+      return Promise.race([job, limit]).then(function () { SLIDE_IMG[key] = c.toDataURL("image/jpeg", 0.7); putSlide(key); });
+    });
+  }).catch(function () {}).then(function () { slideBusy = false; runSlides(); });
+}
+function putSlide(key) {
+  Array.prototype.forEach.call(document.querySelectorAll('img[data-slide="' + key + '"]'), function (im) { im.src = SLIDE_IMG[key]; });
+}
+function pdfPicker(id, x) {
+  if (x.sample) return "";
+  return '<div class="card"><label class="pick"><input type="file" accept="application/pdf" id="pdfPick" data-id="' + id + '" hidden>' +
+    '<b>📄 ' + T(x.hasPdf ? "原来的课件幻灯片已加上" : "在总结里加上原来的课件幻灯片") + '</b>' +
+    '<span>' + T(x.hasPdf ? "点这里可以换一个 PDF" : "选这周的课件 PDF，总结的每一部分上面就会出现对应的幻灯片（图表一看就懂）") + '</span></label></div>';
+}
+function savePdf(id, file) {
+  toast(T("正在加上幻灯片…"));
+  file.arrayBuffer().then(function (buf) {
+    return idb("readwrite", function (st) { return st.put(buf, id); });
+  }).then(function () {
+    var x = get(id); x.hasPdf = true; save();
+    delete PDF_DOC[id]; Object.keys(SLIDE_IMG).forEach(function (k) { if (k.indexOf(id + "|") === 0) delete SLIDE_IMG[k]; });
+    render(); toast(T("加好了"), "✓");
+  }).catch(function () { toast(T("这台手机不能保存 PDF，请换一个浏览器试试"), "!"); });
+}
+function go(v, extra) { S.view = v; for (var k in (extra || {})) S[k] = extra[k]; S.redo = false; render(); window.scrollTo(0, 0); }
+
+function viewHome() {
+  var nUnk = unknownList("").length;
+  return '<div class="top"><span class="icon-btn"></span><h1>' + T("课件学习助手") + '</h1><span class="icon-btn"></span></div>' +
+    '<div class="hero"><p>' + T("把韩语课件变成：双语总结 + 考点 + 单词 + 论述题练习") + '</p></div>' +
+    '<div class="grid">' + ["mat", "exam", "write", "words"].map(function (k) {
+      var f = FEATS[k];
+      return '<button class="tile" data-act="openFeat" data-f="' + k + '"><div class="ti" style="background:' + f.color + '">' + f.icon + '</div><b>' + T(f.name) + (k === "words" && nUnk ? " (" + nUnk + ")" : "") + '</b><span>' + T(f.desc) + '</span></button>';
+    }).join("") +
+    '<button class="tile wide" data-act="nav" data-to="plan"><div class="ti" style="background:var(--c5)">🗓</div><div><b>' + T("考试准备") + '</b><span>' + T("两周计划 · 题型 · 考试当天") + '</span></div></button></div>' +
+    '<p class="hint" style="text-align:center">' + T("使用中有不明白或不方便的地方，请联系导师。") + '</p>';
+}
+
+// 功能里面：先看到科目文件夹
+function folderCount(f, sid) {
+  if (f === "mat") return itemsOf(sid).length + " " + T("个课件");
+  if (f === "exam") return examsOf(sid).length + " " + T("个考试信息");
+  if (f === "write") return questionsOf(sid).length + " " + T("道题");
+  return unknownList(sid).length + " " + T("个单词");
+}
+function viewFeat() {
+  var f = S.feat, sids = ["sample"].concat(Object.keys(D.subjects).sort(function (a, b) { return (D.subjects[b].t || 0) - (D.subjects[a].t || 0); }));
+  var top = "";
+  if (f === "exam") top = '<div class="card"><h3>' + T("添加考试信息以后会怎样？") + '</h3><ol class="guide">' +
+      '<li>' + T("把에브리타임上复制的考试信息贴进来") + '</li>' +
+      '<li>' + T("ChatGPT 按以前考过的题，写模范答案，再出同类型的预测题") + '</li>' +
+      '<li>' + T("你在这里练习写答案，背答案里的单词") + '</li></ol>' +
+      '<div class="ai-links" style="text-align:left"><a href="#" data-act="nav" data-to="eta">🔍 ' + T("에브리타임怎么看（找考试信息的方法）") + ' ›</a></div></div>';
+  var nAll = unknownList("").length;
+  return topBar(T(FEATS[f].name), "home") + top +
+    '<div class="sec-title">📁 ' + T("按科目") + '</div>' +
+    (sids.length ? '<div class="list">' + sids.map(function (sid) {
+      return '<div class="item" data-act="openFolder" data-sid="' + sid + '"><div class="ic" style="background:' + (sid === "sample" ? "var(--sub)" : FEATS[f].color) + '">📁</div><div class="tx"><div class="nm">' + esc(subjName(sid)) +
+        '</div><div class="ds">' + folderCount(f, sid) + '</div></div>' + (sid === "sample" ? '<span class="arrow">›</span>' : moreBtn("subj", sid)) + '</div>';
+    }).join("") + '</div>' : '<div class="empty"><div class="big">📁</div>' + T("还没有科目") + '<br>' + T("先添加一个科目文件夹") + '</div>') +
+    '<div class="bottom"><div class="in">' + (f === "words" && nAll ? '<button class="btn btn-w" data-act="studyUnk" data-sid="">' + T("全部背") + ' (' + nAll + ')</button>' : "") +
+      '<button class="btn btn-g" data-act="newSubj">' + T("＋ 添加科目") + '</button></div></div>';
+}
+
+function moreBtn(kind, id) { return '<button class="more" data-act="rowMenu" data-kind="' + kind + '" data-id="' + id + '" aria-label="' + T("更多") + '">⋮</button>'; }
+function nameOf(kind, id) { return kind === "subj" ? subjName(id) : kind === "item" ? (D.items[id] || {}).week || "" : (D.exams[id] || {}).name || ""; }
+
+// 같은 과목의 다른 기능으로 바로 가기 (과목은 네 기능이 같이 씀)
+function subjLinks(sid, f) {
+  var counts = { mat: itemsOf(sid).length, exam: examsOf(sid).length, write: questionsOf(sid).length, words: unknownList(sid).length };
+  var names = { mat: "课件", exam: "考试信息", write: "论述题", words: "生词本" };
+  return '<div class="links">' + ["mat", "exam", "write", "words"].map(function (k) {
+    return '<button class="lk' + (k === f ? " on" : "") + '" data-act="switchFeat" data-f="' + k + '">' + FEATS[k].icon + ' ' + T(names[k]) + ' <b>' + counts[k] + '</b></button>';
+  }).join("") + '</div>';
+}
+
+function questionsOf(sid) {
+  var out = [];
+  itemsOf(sid).concat(examsOf(sid)).forEach(function (id) {
+    var x = get(id); if (!x || !x.data) return;
+    x.data.questions.forEach(function (q, i) { out.push({ id: id, i: i, q: q.q, from: x.week || x.name || "", exam: !!D.exams[id], done: !!(x.answers && x.answers[i]) }); });
+  });
+  return out;
+}
+
+// 科目文件夹里面：只显示这个功能的内容
+function viewFolder() {
+  var sid = S.sid, sample = sid === "sample", f = S.feat;
+  var body = "", bottom = "";
+  if (f === "mat") {
+    var ids = itemsOf(sid);
+    body = ids.length ? '<div class="list">' + ids.map(function (id) {
+      var x = get(id), d = x.data;
+      return '<div class="item" data-act="openItem" data-id="' + id + '"><div class="ic" style="background:var(--c1)">📖</div><div class="tx"><div class="nm">' + esc(x.week || "") + (d && d.title ? " · " + esc(d.title) : "") +
+        '</div><div class="ds">' + (d && d.sections.length ? "✓ " + T("已整理") + " · " + d.words.length + " " + T("个单词") : T("还没整理")) + '</div></div>' + (sample ? '<span class="arrow">›</span>' : moreBtn("item", id)) + '</div>';
+    }).join("") + '</div>' : '<div class="empty"><div class="big">📖</div>' + T("还没有课件") + '<br>' + T("点下面的按钮，添加第几周的课件") + '</div>';
+    if (!sample) bottom = '<button class="btn btn-g" data-act="newWeek">' + T("＋ 添加课件（第几周）") + '</button>';
+  } else if (f === "exam") {
+    var eids = examsOf(sid);
+    body = eids.length ? '<div class="list">' + eids.map(function (id) {
+        var e = D.exams[id];
+        return '<div class="item" data-act="openExam" data-id="' + id + '"><div class="ic" style="background:var(--c2)">📝</div><div class="tx"><div class="nm">' + esc(e.name) +
+          '</div><div class="ds">' + (e.examDone ? "✓ " + T("模范答案已准备好") : T("还没让ChatGPT写答案")) + '</div></div>' + moreBtn("exam", id) + '</div>';
+      }).join("") + '</div>' : '<div class="empty"><div class="big">📝</div>' + T("还没有考试信息") + '</div>';
+    if (!sample) bottom = '<button class="btn btn-g" data-act="newExam">' + T("＋ 添加考试信息") + '</button>';
+  } else if (f === "write") {
+    var qs = questionsOf(sid);
+    body = qs.length ? '<div class="list">' + qs.map(function (r) {
+      return '<div class="item" data-act="' + (r.exam ? "openExam" : "openQ") + '" data-id="' + r.id + '"><div class="ic" style="background:var(--c3)">✍️</div><div class="tx"><div class="nm">' + esc(r.q) +
+        '</div><div class="ds">' + esc(r.from) + (r.done ? " · ✓ " + T("已写") : "") + '</div></div><span class="arrow">›</span></div>';
+    }).join("") + '</div>' : '<div class="empty">' + T("还没有题目") + '<br>' + T("在「课件学习」或「考试信息」里准备好以后，题目会出现在这里") + '</div>';
+  } else {
+    body = viewWordList(sid);
+    if (unknownList(sid).length) bottom = '<button class="btn btn-g" data-act="studyUnk" data-sid="' + sid + '">' + T("开始背单词") + ' (' + unknownList(sid).length + ')</button>';
+  }
+  return topBar(subjName(sid), "feat", sample ? "" : "subjMenu") + subjLinks(sid, f) + body + (bottom ? '<div class="bottom"><div class="in">' + bottom + '</div></div>' : "");
+}
+
+function setupView(x) {
+  return '<div class="card" style="background:var(--tip);color:var(--tip-ink)"><b>' + T("你会得到") + '</b>：' + T("中韩双语总结 · 考点标记 · 点单词看意思 · 论述题和模范答案") + '</div>' +
+    askSteps("mat", "rawBox", "生成学习页面", true) + errBox(x.parseError) + '</div>';
+}
+
+function viewItem() {
+  var x = get(S.id), d = x.data;
+  var head = topBar((x.week || "") + (d && d.title ? " · " + d.title : ""), "folder", x.sample ? "" : "itemMenu");
+  if (!d || !d.sections.length || S.redo) return head + setupView(x);
+  var tabs = '<div class="tabs">' + [["sum", "总结"], ["pts", "考点"], ["write", "练习"], ["words", "单词"]].map(function (t) {
+    return '<button class="' + (S.tab === t[0] ? "on" : "") + '" data-act="tab" data-tab="' + t[0] + '">' + T(t[1]) + '</button>';
+  }).join("") + '</div>';
+  var body = x.sample ? '<div class="tip">' + T("这是示例课件，看看整理好的样子，也可以随便点点") + '</div>' : "";
+  if (S.tab === "sum") body += viewSum(x, d);
+  else if (S.tab === "pts") body += viewPts(x, d);
+  else if (S.tab === "write") body += viewQs(S.id, x, d);
+  else body += viewItemWords(S.id, d);
+  return head + tabs + body;
+}
+
+function viewSum(x, d) {
+  var seg = '<div class="seg">' + [["ko", "韩语"], ["zh", "中文"], ["both", "韩语+中文"]].map(function (l) {
+    return '<button class="' + (S.lang === l[0] ? "on" : "") + '" data-act="lang" data-l="' + l[0] + '">' + T(l[1]) + '</button>';
+  }).join("") + '</div>';
+  var showKo = S.lang !== "zh", showZh = S.lang !== "ko";
+  S.zhOpen = S.zhOpen || {};
+  var ol = d.one_line || {};
+  return seg + '<div class="card"><p class="one">' + esc(d.title || "") + '</p>' + (d.title_zh ? '<p class="zh" style="margin-top:0">' + esc(d.title_zh) + '</p>' : "") +
+    (showKo && ol.ko ? '<p class="ko" style="margin-top:8px">' + linkWords(ol.ko, S.id, d.words) + '</p>' : "") + (showZh && ol.zh ? '<p class="zh">' + esc(ol.zh) + '</p>' : "") +
+    '<p class="hint" style="margin:10px 0 0">' + T("点蓝色的单词，可以看意思") + '</p></div>' +
+    pdfPicker(S.id, x) +
+    (d.flow && d.flow.length ? '<div class="card"><h3>🧭 ' + T("整节课的思路") + '</h3><ol class="flow">' + d.flow.map(function (f) {
+      return '<li>' + (showKo && f.ko ? '<div>' + linkWords(f.ko, S.id, d.words) + '</div>' : "") + (showZh && f.zh ? '<div class="zh" style="margin-top:2px">' + esc(f.zh) + '</div>' : "") + '</li>';
+    }).join("") + '</ol></div>' : "") +
+    d.sections.map(function (s, si) {
+      var q = showKo ? (s.question_ko || s.question_zh) : (s.question_zh || s.question_ko);
+      return '<div class="sec' + (s.exam ? " exam" : "") + '" id="sec_' + si + '"><h4>' + esc(showKo ? (s.title_ko || s.title_zh) : (s.title_zh || s.title_ko)) +
+        (s.page ? '<span class="pg">P.' + esc(s.page) + '</span>' : "") + (s.exam ? '<span class="star">' + T("⭐ 考点") + '</span>' : "") + '</h4>' +
+        slideStrip(S.id, x, s.page) +
+        (q ? '<p class="sq">❓ ' + esc(q) + (S.lang === "both" && s.question_zh && s.question_ko ? '<br><span class="zh">' + esc(s.question_zh) + '</span>' : "") + '</p>' : "") +
+        (showKo && s.ko ? sentList(s.ko, true, d.words) : "") +
+        (S.lang === "ko" && s.zh ? '<button class="zh-btn" data-act="zhToggle" data-s="' + si + '">' + T(S.zhOpen[si] ? "收起中文 ▴" : "看中文 ▾") + '</button>' +
+          (S.zhOpen[si] ? '<div class="zh-box">' + sentList(s.zh, false) + '</div>' : "") : "") +
+        (showZh && S.lang !== "ko" && s.zh ? (S.lang === "both" ? '<div class="zh-box">' + sentList(s.zh, false) + '</div>' : sentList(s.zh, false)) : "") +
+        (s.numbers && s.numbers.length ? '<div class="nums"><b>📊 ' + T("数字说明什么") + '</b>' + s.numbers.map(function (n) {
+          return '<div class="num">' + (showKo && n.ko ? linkWords(n.ko, S.id, d.words) : "") + (showZh && n.zh ? '<div class="zh" style="margin-top:2px">' + esc(n.zh) + '</div>' : "") + '</div>';
+        }).join("") + '</div>' : "") +
+        (s.exam && s.why ? '<p class="why">⭐ ' + esc(s.why) + '</p>' : "") +
+        ((showKo && s.next_ko) || (showZh && s.next_zh) ? '<p class="nx">' + esc(showKo ? s.next_ko || s.next_zh : s.next_zh || s.next_ko) + '</p>' : "") + '</div>';
+    }).join("") +
+    pairCard("🇰🇷 " + T("韩国的说法和例子"), d.korea) +
+    pairCard("⚠️ " + T("容易弄错的地方"), d.confusions);
+}
+function pairCard(title, list) {
+  if (!list || !list.length) return "";
+  return '<div class="card"><h3>' + title + '</h3>' + list.map(function (p) {
+    return '<div class="pr"><b>' + esc(p.ko || "") + '</b>' + (p.zh ? '<div class="zh" style="margin-top:2px">' + esc(p.zh) + '</div>' : "") + '</div>';
+  }).join("") + '</div>';
+}
+
+function viewPts(x, d) {
+  if (!d.points.length) return '<div class="empty">' + T("还没有考点") + '</div>';
+  return '<div class="card"><h3>⭐ ' + T("可能考的内容") + '</h3><p class="hint">' + T("点考点，跳到总结里的位置") + '</p>' + d.points.map(function (p, i) {
+    var si = secFor(d, p.page);
+    return '<div class="pt"' + (si >= 0 ? ' data-act="gotoSec" data-s="' + si + '" style="cursor:pointer"' : "") + '><div class="n">' + (i + 1) + '</div><div style="flex:1;min-width:0"><div>' + esc(p.ko) + (p.page ? ' <span class="pg">P.' + esc(p.page) + '</span>' : "") + '</div>' +
+      (p.zh ? '<div class="zh" style="margin-top:2px">' + esc(p.zh) + '</div>' : "") +
+      (si >= 0 ? '<div class="go">' + T("在总结里看") + '：' + esc(d.sections[si].title_ko || d.sections[si].title_zh || "") + ' ›</div>' : "") + '</div></div>';
+  }).join("") + '</div>';
+}
+
+// 页码 → 总结里的哪一部分（例：考点 P.6 → 写着「6–7」的那部分）
+function pageRange(p) { var n = String(p || "").match(/\d+/g); if (!n) return null; n = n.map(Number); return [Math.min.apply(null, n), Math.max.apply(null, n)]; }
+function secFor(d, page) {
+  var pr = pageRange(page); if (!pr) return -1;
+  for (var i = 0; i < d.sections.length; i++) { var r = pageRange(d.sections[i].page); if (r && pr[0] >= r[0] && pr[0] <= r[1]) return i; }
+  for (i = 0; i < d.sections.length; i++) { r = pageRange(d.sections[i].page); if (r && pr[1] >= r[0] && pr[0] <= r[1]) return i; }
+  return -1;
+}
+
+function keywordChips(q, mine) {
+  return '<div class="chips">' + q.keywords.map(function (k) {
+    return '<span class="chip' + (mine && mine.indexOf(k) >= 0 ? " hit" : "") + '">' + esc(k) + '</span>';
+  }).join("") + '</div>';
+}
+function viewQs(id, x, d) {
+  if (!d.questions.length) return '<div class="empty">' + T("还没有题目") + '</div>';
+  var ans = x.answers || {};
+  return '<p class="hint">' + T("自己先写，再看模范答案") + '</p>' + d.questions.map(function (q, i) {
+    var key = id + "|" + i, mine = ans[i] || "", open = S.open[key];
+    return '<div class="card"><p class="q">' + (i + 1) + '. ' + esc(q.q) + '</p>' + (q.q_zh ? '<p class="zh">' + esc(q.q_zh) + '</p>' : "") +
+      '<span class="lbl">' + T("写你的答案（韩语）") + '</span><textarea class="short" data-ans="' + i + '">' + esc(mine) + '</textarea>' +
+      '<div class="lbl" style="margin-bottom:0">' + T("关键词") + '</div><div id="chips_' + i + '">' + keywordChips(q, mine) + '</div>' +
+      '<div class="row"><button class="btn btn-w btn-sm" data-act="model" data-i="' + i + '">' + T(open ? "收起模范答案" : "看模范答案") + '</button>' +
+      '<a class="btn btn-w btn-sm" data-act="copyReview" data-i="' + i + '" href="https://chatgpt.com" target="_blank" rel="noopener">' + T("让ChatGPT批改") + '</a></div>' +
+      (open ? '<div class="model"><p class="ko">' + linkWords(q.answer, id, d.words) + '</p>' + (q.answer_zh ? '<p class="zh">' + esc(q.answer_zh) + '</p>' : "") + '</div>' : "") + '</div>';
+  }).join("");
+}
+
+function viewItemWords(id, d) {
+  return '<p class="hint">' + T("点「不认识」，加入生词本") + '</p><div class="card">' + d.words.map(function (w, i) {
+    var on = D.unknown[id + "|" + w.ko];
+    return '<div class="wrow"><div class="tx" data-act="word" data-id="' + id + '" data-i="' + i + '" style="cursor:pointer"><b>' + esc(w.ko) + '</b><span class="m">' + esc(w.zh) + '</span>' +
+      (w.explain ? '<div class="e">' + esc(w.explain) + '</div>' : "") + '</div>' +
+      '<button class="mark' + (on ? " on" : "") + '" data-act="toggleUnk" data-id="' + id + '" data-i="' + i + '">' + (on ? T("已加入") : T("不认识")) + '</button></div>';
+  }).join("") + '</div>';
+}
+
+function viewExamDetail(x) {
+  var head = topBar(x.name, "folder", x.sample ? "" : "examMenu") +
+    '<div class="card"><h3>📝 ' + T("考试信息") + '</h3><p style="white-space:pre-wrap;margin:0">' + esc(x.info || "") + '</p>' +
+      '<div class="ai-links" style="text-align:left"><a href="#" data-act="editInfo">' + T("修改") + '</a></div></div>';
+  if (x.examDone && x.data) {
+    var n = x.data.words.length;
+    return head + '<div class="sec-title">✍️ ' + T("模范答案（先自己写，再看答案）") + '</div>' + viewQs(S.id, x, x.data) +
+      (n ? '<div class="card"><div class="row" style="margin:0"><button class="btn btn-g" data-act="study" data-id="' + S.id + '">🃏 ' + T("背这些答案里的单词") + ' (' + n + ')</button></div>' +
+        '<div class="ai-links"><a href="#" data-act="examWords">' + T("先挑出不认识的单词") + ' ›</a></div></div>' : "") +
+      (S.examWords ? viewItemWords(S.id, x.data) : "") +
+      '<div class="card"><details><summary>' + T("重新让 ChatGPT 写") + ' ›</summary>' + askSteps("exam", "examBox", "看结果", false) + errBox(x.examError) + '</div></details></div>';
+  }
+  return head +
+    '<div class="card" style="background:var(--tip);color:var(--tip-ink)"><b>' + T("你会得到") + '</b>：' +
+      T("考试信息里那道题的模范答案 · 同类型的预测题和模范答案 · 答案里要会写的单词") + '</div>' +
+    askSteps("exam", "examBox", "看结果", false) + errBox(x.examError) + '</div>';
+}
+
+function viewEta() {
+  return topBar(T("에브리타임怎么看"), S.feat === "exam" ? "feat" : "home") +
+    '<div class="card"><h3>' + T("在에브리타임找到考试信息") + '</h3><ol class="guide">' +
+      '<li>' + T("에브리타임 App → 下面的「강의실」或「강의평」") + '</li><li>' + T("搜索课程名或教授名 → 进入这门课") + '</li><li>' + T("点「시험 정보」，看以前学生写的考试信息") + '</li>' +
+      '<li>' + T("长按文字 → 全选 → 复制") + '</li></ol>' +
+      '<p class="hint" style="margin:8px 0 0">' + T("一般要先自己写课程评价或考试信息，才能看别人的（以App规则为准）") + '</p></div>' +
+    '<div class="card"><h3>' + T("复制以后放在哪里？") + '</h3><p style="margin:0">' + T("回到「考试信息」→ 点这门课的文件夹 →「＋ 添加考试信息」→ 粘贴") + '</p></div>' +
+    '<div class="card"><details><summary style="font-size:15px">' + T("不能用에브리타임？（例如未成年）") + ' ›</summary><ol class="guide">' +
+      '<li>' + T("请学长学姐或导师帮忙看，告诉你考试信息") + '</li><li>' + T("看课程大纲（강의계획서）：考试时间、范围、成绩比例") + '</li><li>' + T("上课时教授说「중요합니다」「시험에 나옵니다」，马上记下来") + '</li></ol></details></div>';
+}
+
+function unknownList(sid) {
+  var out = [];
+  Object.keys(D.unknown).forEach(function (key) {
+    var p = key.indexOf("|"), id = key.slice(0, p), ko = key.slice(p + 1), x = get(id);
+    if (!x || !x.data || (sid && x.sid !== sid)) return;
+    var w = x.data.words.filter(function (w) { return w.ko === ko; })[0];
+    if (w) out.push({ key: key, id: id, w: w, from: subjName(x.sid) + " · " + (x.week || x.name || "") });
+  });
+  return out;
+}
+function viewWordList(sid) {
+  var list = unknownList(sid);
+  return list.length ? '<div class="card">' + list.map(function (r) {
+    return '<div class="wrow"><div class="tx"><b>' + esc(r.w.ko) + '</b><span class="m">' + esc(r.w.zh) + '</span>' +
+      (r.w.explain ? '<div class="e">' + esc(r.w.explain) + '</div>' : "") + (r.w.example ? '<div class="e">' + T("例句") + '：' + esc(r.w.example) + '</div>' : "") +
+      '<div class="e" style="font-size:12px">' + T("来自") + '：' + esc(r.from) + '</div></div>' +
+      '<button class="mark" data-act="removeUnk" data-key="' + esc(r.key) + '" aria-label="' + T("从生词本删除") + '">✕</button></div>';
+  }).join("") + '</div>' : '<div class="empty"><div class="big">🃏</div>' + T("生词本是空的") + '<br>' + T("在课件里点单词 →「不认识」，就会出现在这里") + '</div>';
+}
+function viewWords() {
+  var n = unknownList("").length;
+  return topBar(T("生词本"), "home") + viewWordList("") +
+    (n ? '<div class="bottom"><div class="in"><button class="btn btn-g" data-act="studyUnk" data-sid="">' + T("开始背单词") + ' (' + n + ')</button></div></div>' : "");
+}
+
+var PLAN = [["考前14天", "确认考试时间、范围、题型，把考试信息加到科目文件夹里", "D-14", "시험 날짜·범위·유형 확인, 과목 폴더에 시험정보 추가"],
+  ["考前14天", "每周的课件都加进科目文件夹，生成学习页面", "D-14", "매주 강의자료를 과목 폴더에 넣고 공부 화면 만들기"],
+  ["考前10天", "看总结和考点，不认识的单词加入生词本", "D-10", "요약·시험 포인트 보고 모르는 단어는 단어장에"],
+  ["考前7天", "在「练习」里自己写答案，再看模范答案", "D-7", "「서술형」에서 직접 쓰고 모범답안과 비교"],
+  ["考前5天", "每天背生词本（选「看中文 → 想韩语」）", "D-5", "매일 단어장 외우기(「뜻 보고 → 한국어」)"],
+  ["考前3天", "白纸测试：只看关键词写出答案，再对照改错", "D-3", "빈 종이 시험: 키워드만 보고 쓰고 고치기"],
+  ["考前1天", "只看考点和关键词复习，早点睡", "D-1", "시험 포인트·키워드만 보고 일찍 자기"]];
+var TYPES = [["설명하시오", "请说明：定义 + 解释", "정의 + 풀이"], ["서술하시오", "请叙述：按顺序详细写", "순서대로 자세히"], ["논하시오", "请论述：观点 + 理由", "주장 + 이유"],
+  ["비교하시오", "请比较：相同点 + 不同点", "같은 점 + 다른 점"], ["사례를 드시오", "请举例：一定要写例子", "예시 꼭 쓰기"], ["의의와 한계", "意义和局限：好的地方 + 不足", "좋은 점 + 부족한 점"]];
+function viewPlan() {
+  var ko = LANG === "ko";
+  return topBar(T("考试准备"), "home") +
+    '<div class="card"><h3>' + T("考前两周计划") + '</h3><p class="hint">' + T("做完就打勾") + '</p><div class="chk">' +
+      PLAN.map(function (p, i) { return '<label><input type="checkbox" data-plan="' + i + '"' + (D.plan[i] ? " checked" : "") + '><span><b>' + (ko ? p[2] : p[0]) + '</b>　' + (ko ? p[3] : p[1]) + '</span></label>'; }).join("") + '</div></div>' +
+    '<div class="card"><h3>' + T("看懂考试题目") + '</h3><table class="tbl">' + TYPES.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + (ko ? r[2] : r[1]) + '</td></tr>'; }).join("") + '</table></div>' +
+    '<div class="card"><h3>' + T("考试当天") + '</h3><ol class="guide"><li>' + T("先看完全部题目，分配时间") + '</li><li>' + T("在题目的关键词下面画线") + '（설명? 비교? 예시?）</li><li>' +
+      T("先在空白处写关键词，再开始写") + '</li><li>' + T("按「定义 → 说明 → 例子 → 总结」写") + '</li><li>' + T("不会的题也不要空着，写上知道的关键词") + '</li></ol></div>';
+}
+
+// ---------- 弹出层 ----------
+function sheet(html) { $("sheet").innerHTML = html; $("mask").className = "mask show"; }
+function closeSheet() { $("mask").className = "mask"; }
+function sheetBtns(act) { return '<button class="btn btn-g" data-act="' + act + '">' + T("确定") + '</button><button class="btn btn-w" data-act="cancel" style="color:var(--sub)">' + T("取消") + '</button>'; }
+function wordSheet(id, i) {
+  var x = get(id), w = x.data.words[i], on = D.unknown[id + "|" + w.ko];
+  sheet('<div class="wd-big">' + esc(w.ko) + '</div><div class="wd-zh">' + esc(w.zh) + '</div>' +
+    (w.explain ? '<div class="wd-e">' + esc(w.explain) + '</div>' : "") + (w.example ? '<div class="wd-x">' + T("例句") + '：' + esc(w.example) + '</div>' : "") +
+    '<button class="btn ' + (on ? "btn-w" : "btn-g") + '" data-act="toggleUnk" data-id="' + id + '" data-i="' + i + '" data-close="1">' + T(on ? "从生词本删除" : "加入生词本") + '</button>' +
+    '<button class="btn btn-w" data-act="cancel" style="color:var(--sub)">' + T("完成") + '</button>');
+}
+
+// ---------- 背单词 ----------
+var F = { q: [], cur: null, total: 0, known: 0, dir: "kz", cards: [] };
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function fcNext() {
+  $("fcBar").style.width = (F.total ? Math.round(F.known / F.total * 100) : 0) + "%";
+  $("fcNum").textContent = F.known + "/" + F.total;
+  $("fcAns").style.display = "none"; $("fcTap").style.display = "block"; $("fcTap").textContent = T("点击卡片看答案");
+  if (!F.q.length) {
+    F.cur = null; $("fcWord").textContent = "🎉";
+    $("fcAns").innerHTML = '<div class="m">' + T("全部记住了！") + '</div><div class="e">' + T("共") + ' ' + F.total + ' ' + T("个单词") + '</div>'; $("fcAns").style.display = "block";
+    $("fcTap").style.display = "none";
+    $("fcBtns").innerHTML = '<button class="btn btn-w" data-act="fcAgain">' + T("再来一次") + '</button><button class="btn btn-g" data-act="fcClose">' + T("完成") + '</button>';
+    return;
+  }
+  F.cur = F.q.shift();
+  $("fcWord").textContent = F.dir === "kz" ? F.cur.ko : F.cur.zh;
+  $("fcAns").innerHTML = '<div class="m">' + esc(F.dir === "kz" ? F.cur.zh : F.cur.ko) + '</div>' +
+    (F.cur.explain ? '<div class="e">' + esc(F.cur.explain) + '</div>' : "") + (F.cur.example ? '<div class="e">' + T("例句") + '：' + esc(F.cur.example) + '</div>' : "");
+  $("fcBtns").innerHTML = '<button class="btn btn-no" data-act="fcNo">' + T("不认识") + '</button><button class="btn btn-g" data-act="fcOk">' + T("认识") + '</button>';
+}
+function fcStart(cards) {
+  if (!cards.length) { toast(T("还没有单词"), "!"); return; }
+  F.cards = cards; F.q = shuffle(cards.slice()); F.total = cards.length; F.known = 0;
+  $("dKZ").textContent = T("看韩语 → 想中文"); $("dZK").textContent = T("看中文 → 想韩语");
+  $("fc").className = "show"; fcNext();
+}
+
+// ---------- 操作 ----------
+function cur() { return get(S.id); }
+var ACT = {
+  nav: function (el) { go(el.getAttribute("data-to")); },
+  back: function (el) { var to = el.getAttribute("data-to"); S.examWords = false; go(to, to === "home" ? { sid: "", feat: "" } : {}); },
+  openFeat: function (el) { go("feat", { feat: el.getAttribute("data-f"), sid: "" }); },
+  openFolder: function (el) { go("folder", { sid: el.getAttribute("data-sid") }); },
+  openQ: function (el) { S.open = {}; go("item", { id: el.getAttribute("data-id"), tab: "write" }); },
+  openItem: function (el) { S.open = {}; S.zhOpen = {}; go("item", { id: el.getAttribute("data-id"), tab: "sum" }); },
+  openExam: function (el) { S.open = {}; S.examWords = false; go("exam", { id: el.getAttribute("data-id") }); },
+  tab: function (el) { S.tab = el.getAttribute("data-tab"); render(); window.scrollTo(0, 0); },
+  lang: function (el) { S.lang = el.getAttribute("data-l"); render(); },
+  gotoSec: function (el) {
+    var si = el.getAttribute("data-s");
+    S.tab = "sum"; render();
+    var box = $("sec_" + si); if (!box) return;
+    window.scrollTo(0, Math.max(0, box.getBoundingClientRect().top + window.pageYOffset - 110));
+    box.className += " flash"; setTimeout(function () { box.className = box.className.replace(" flash", ""); }, 2200);
+  },
+  newSubj: function () {
+    sheet('<h3>' + T("＋ 添加科目") + '</h3><input class="inp" id="newName" placeholder="' + T("例：불평등과 사회계층") + '">' + sheetBtns("createSubj"));
+  },
+  createSubj: function () {
+    var n = $("newName").value.trim(); if (!n) { toast(T("请写名称"), "!"); return; }
+    var sid = newId(); D.subjects[sid] = { name: n, t: Date.now() }; save(); closeSheet(); go("folder", { sid: sid }); toast(T("课件、考试信息、论述题、生词本里都有这个科目了"), "✓");
+  },
+  newWeek: function () {
+    sheet('<h3>' + T("＋ 添加课件（第几周）") + '</h3><input class="inp" id="newName" placeholder="' + T("例：11주차") + '">' + sheetBtns("createWeek"));
+  },
+  createWeek: function () {
+    var w = $("newName").value.trim(); if (!w) { toast(T("请写第几周"), "!"); return; }
+    if (/^\d+$/.test(w)) w += "주차";
+    var id = newId(); D.items[id] = { sid: S.sid, week: w, t: Date.now(), answers: {} }; D.subjects[S.sid].t = Date.now();
+    save(); closeSheet(); S.open = {}; go("item", { id: id, tab: "sum" });
+  },
+  newExam: function () {
+    sheet('<h3>' + T("＋ 添加考试信息") + '</h3>' +
+      '<span class="lbl first">' + T("名称（例如：期中、期末）") + '</span><input class="inp" id="newName" placeholder="' + T("例：기말고사") + '">' +
+      '<span class="lbl">' + T("考试信息（从에브리타임复制的文字）") + '</span><textarea id="infoBox" placeholder="例：작년 기말고사 서술형 3문제……"></textarea>' + sheetBtns("createExam"));
+  },
+  createExam: function () {
+    var n = $("newName").value.trim() || T("考试信息"), info = $("infoBox").value.trim();
+    if (!info) { toast(T("请把考试信息贴进来"), "!"); return; }
+    var id = newId(); D.exams[id] = { sid: S.sid, name: n, info: info, t: Date.now(), answers: {} }; D.subjects[S.sid].t = Date.now();
+    save(); closeSheet(); S.open = {}; go("exam", { id: id });
+  },
+  editInfo: function () {
+    var x = cur();
+    sheet('<h3>' + T("修改考试信息") + '</h3><textarea id="infoBox">' + esc(x.info || "") + '</textarea>' + sheetBtns("saveInfo"));
+  },
+  saveInfo: function () { var x = cur(); x.info = $("infoBox").value.trim(); x.t = Date.now(); save(); closeSheet(); render(); },
+  cancel: closeSheet,
+  switchFeat: function (el) { go("folder", { feat: el.getAttribute("data-f") }); },
+  zhToggle: function (el) { var i = el.getAttribute("data-s"); S.zhOpen[i] = !S.zhOpen[i]; var y = window.pageYOffset; render(); window.scrollTo(0, y); },
+  zoom: function (el) { if (!el.getAttribute("src")) return; $("zoomImg").src = el.getAttribute("src"); $("zoom").className = "show"; },
+  unzoom: function () { $("zoom").className = ""; },
+  copyGo: function (el) { copyText(el.getAttribute("data-kind") === "exam" ? promptExam(cur()) : promptMat(cur())); },
+  copyOnly: function (el) { ACT.copyGo(el); },
+  copyFix: function () { copyText(FIX_PROMPT); },
+  copyReview: function (el) { var x = cur(), i = +el.getAttribute("data-i"); copyText(promptReview(x.data.questions[i], (x.answers || {})[i])); },
+  build: function () {
+    var x = cur(), raw = $("rawBox").value, d = parseResult(raw);
+    x.raw = raw; x.t = Date.now();
+    if (!d || !(d.sections || d.questions)) { x.parseError = true; save(); render(); return; }
+    x.data = cleanData(d); x.parseError = false; S.redo = false; S.tab = "sum"; save(); render(); window.scrollTo(0, 0); toast(T("已生成"), "✓");
+  },
+  buildExam: function () {
+    var x = cur(), d = parseResult($("examBox").value);
+    if (!d) { x.examError = true; save(); render(); return; }
+    var c = cleanData(d);
+    if (!c.questions.length) { x.examError = true; save(); render(); return; }
+    x.data = c; x.answers = {}; x.examError = false; x.examDone = true; x.t = Date.now(); save(); render(); window.scrollTo(0, 0); toast(T("已保存"), "✓");
+  },
+  examWords: function () { S.examWords = !S.examWords; render(); },
+  word: function (el) { wordSheet(el.getAttribute("data-id"), +el.getAttribute("data-i")); },
+  toggleUnk: function (el) {
+    var id = el.getAttribute("data-id"), w = get(id).data.words[+el.getAttribute("data-i")], key = id + "|" + w.ko;
+    if (D.unknown[key]) delete D.unknown[key]; else D.unknown[key] = Date.now();
+    save(); if (el.getAttribute("data-close")) closeSheet(); render();
+    toast(T(D.unknown[key] ? "已加入" : "从生词本删除"), D.unknown[key] ? "✓" : "");
+  },
+  removeUnk: function (el) { delete D.unknown[el.getAttribute("data-key")]; save(); render(); },
+  studyUnk: function (el) { fcStart(unknownList(el.getAttribute("data-sid") || "").map(function (r) { return r.w; })); },
+  study: function (el) { var x = get(el.getAttribute("data-id")); if (x && x.data) fcStart(x.data.words); },
+  model: function (el) { var k = S.id + "|" + el.getAttribute("data-i"); S.open[k] = !S.open[k]; render(); },
+  rowMenu: function (el) {
+    var k = el.getAttribute("data-kind"), id = el.getAttribute("data-id"); S.mk = k; S.mid = id;
+    var b = function (act, label, red) { return '<button class="btn ' + (red ? "btn-r" : "btn-w") + '" data-act="' + act + '">' + T(label) + '</button>'; };
+    sheet('<h3>' + esc(nameOf(k, id)) + '</h3>' +
+      (k === "subj" ? b("renameAny", "改名") + b("askDel", "删除这个科目（里面的课件和考试信息也一起删除）", 1)
+        : k === "item" ? b("renameAny", "改名（第几周）") + b("redoItem", "重新粘贴ChatGPT的回答") + b("askDel", "删除", 1)
+        : b("renameAny", "改名") + b("editInfoAny", "修改考试信息") + b("askDel", "删除", 1)) +
+      '<button class="btn btn-w" data-act="cancel" style="color:var(--sub)">' + T("取消") + '</button>');
+  },
+  subjMenu: function () { ACT.rowMenu({ getAttribute: function (n) { return n === "data-kind" ? "subj" : S.sid; } }); },
+  itemMenu: function () { ACT.rowMenu({ getAttribute: function (n) { return n === "data-kind" ? "item" : S.id; } }); },
+  examMenu: function () { ACT.rowMenu({ getAttribute: function (n) { return n === "data-kind" ? "exam" : S.id; } }); },
+  renameAny: function () { sheet('<h3>' + T("改名") + '</h3><input class="inp" id="newName" value="' + esc(nameOf(S.mk, S.mid)) + '">' + sheetBtns("saveRenameAny")); },
+  saveRenameAny: function () {
+    var n = $("newName").value.trim(); if (!n) { toast(T("请写名称"), "!"); return; }
+    if (S.mk === "subj") D.subjects[S.mid].name = n;
+    else if (S.mk === "item") D.items[S.mid].week = /^[0-9]+$/.test(n) ? n + "주차" : n;
+    else D.exams[S.mid].name = n;
+    save(); closeSheet(); render(); toast(T("已保存"), "✓");
+  },
+  redoItem: function () { closeSheet(); S.open = {}; go("item", { id: S.mid, tab: "sum" }); S.redo = true; render(); },
+  editInfoAny: function () { S.id = S.mid; ACT.editInfo(); },
+  redo: function () { S.redo = true; closeSheet(); render(); },
+  askDel: function () {
+    sheet('<h3>' + T("确定删除吗？") + '</h3><p class="hint" style="text-align:center">「' + esc(nameOf(S.mk, S.mid)) + '」 ' + T("删除后不能恢复") + '</p><button class="btn btn-r" data-act="del">' + T("删除") + '</button><button class="btn btn-w" data-act="cancel" style="color:var(--sub)">' + T("取消") + '</button>');
+  },
+  del: function () {
+    var dropUnk = function (id) { Object.keys(D.unknown).forEach(function (k) { if (k.indexOf(id + "|") === 0) delete D.unknown[k]; }); };
+    var k = S.mk, id = S.mid;
+    if (k === "subj") {
+      Object.keys(D.items).forEach(function (i) { if (D.items[i].sid === id) { dropUnk(i); delete D.items[i]; } });
+      Object.keys(D.exams).forEach(function (i) { if (D.exams[i].sid === id) { dropUnk(i); delete D.exams[i]; } });
+      delete D.subjects[id]; save(); closeSheet(); go("feat", { sid: "" });
+    } else {
+      dropUnk(id); delete (k === "exam" ? D.exams : D.items)[id]; save(); closeSheet();
+      if (S.view === "item" || S.view === "exam") go("folder"); else render();
+    }
+    toast(T("已删除"));
+  },
+  fcClose: function () { $("fc").className = ""; F.cur = null; },
+  fcAgain: function () { fcStart(F.cards); },
+  fcFlip: function () { if (!F.cur) return; $("fcAns").style.display = "block"; $("fcTap").style.display = "none"; },
+  fcOk: function () { if (!F.cur) return; F.known++; fcNext(); },
+  fcNo: function () { if (!F.cur) return; F.q.push(F.cur); fcNext(); },     // 不认识的放到最后，会再出现
+  fcDir: function (el) {
+    F.dir = el.getAttribute("data-d");
+    $("dKZ").className = F.dir === "kz" ? "on" : ""; $("dZK").className = F.dir === "zk" ? "on" : "";
+    if (F.cur) { F.q.unshift(F.cur); fcNext(); }
+  }
+};
+
+document.addEventListener("click", function (e) {
+  if (e.target === $("mask")) { closeSheet(); return; }
+  var el = e.target.closest ? e.target.closest("[data-act]") : null;
+  if (!el) return;
+  var a = el.getAttribute("data-act"), fn = ACT[a];
+  if (!fn) return;
+  if (a !== "copyGo" && a !== "copyReview") e.preventDefault();     // 这两个是链接：复制后照常打开ChatGPT
+  fn(el);
+});
+document.addEventListener("input", function (e) {
+  var i = e.target.getAttribute && e.target.getAttribute("data-ans"), x = cur();
+  if (i !== null && i !== undefined && x) {
+    x.answers = x.answers || {}; x.answers[i] = e.target.value; save();
+    var box = $("chips_" + i); if (box) box.innerHTML = keywordChips(x.data.questions[+i], e.target.value);
+  }
+});
+document.addEventListener("change", function (e) {
+  var p = e.target.getAttribute && e.target.getAttribute("data-plan");
+  if (p !== null && p !== undefined) { D.plan[p] = e.target.checked; save(); }
+});
+document.addEventListener("change", function (e) {
+  if (e.target && e.target.id === "pdfPick" && e.target.files && e.target.files[0]) savePdf(e.target.getAttribute("data-id"), e.target.files[0]);
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Enter" && e.target.id === "newName") { var b = document.querySelector("#sheet .btn-g"); if (b) b.click(); }
+});
+
+$("fcX").setAttribute("aria-label", T("完成"));
+load(); render();
+
+</script>
+</body>
+</html>
