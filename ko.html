@@ -143,6 +143,9 @@
   .lk b { display:block; font-size:16px; color:var(--ink); }
   .lk.on { background:var(--green); color:#fff; }
   .lk.on b { color:#fff; }
+  #app.is-home { padding-bottom:12px; }
+  .homec { display:flex; flex-direction:column; justify-content:center; min-height:calc(100vh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height:calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding-bottom:28px; }
+  .oneline { text-align:center; white-space:nowrap; font-size:13px; overflow:hidden; text-overflow:ellipsis; margin:0; }
   .gbtn { border:0; background:none; color:var(--green); font-size:14px; font-weight:600; padding:6px 4px; white-space:nowrap; }
   .guide-tab { display:block; margin:6px auto 10px; border:1px solid var(--line); background:var(--card); color:var(--sub); font-size:14px; padding:8px 16px; border-radius:18px; }
   .gsec h3 { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px; font-size:16px; }
@@ -406,7 +409,7 @@ var KO = {
   "收起中文 ▴": "중국어 접기 ▴",
   "课件、考试信息、论述题、生词本里都有这个科目了": "강의자료·시험정보·서술형·단어장에 모두 만들어졌어요",
   "论述题": "서술형",
-  "使用中有不明白或不方便的地方，请联系导师。": "이용하면서 어려운 점이나 궁금한 점이 있으면 멘토에게 연락해 주세요.",
+  "使用中有不明白或不方便的地方，请联系导师。": "어려운 점이나 궁금한 점은 멘토에게 연락해 주세요.",
   "添加到手机主屏幕": "휴대폰 홈 화면에 추가",
   "以后点图标就能打开，像App一样": "다음부터 아이콘만 누르면 앱처럼 열려요",
   "怎么添加": "추가하는 법",
@@ -551,17 +554,24 @@ function promptMat(x) {
   return ["我是在韩国大学上社会学课的中国留学生。请读我上传的课件（或者这段话后面的课件文字），帮我做学习资料。", ""]
     .concat(RULES, info, [""], FORMAT).join("\n");
 }
+var EXAM_RULES = [
+  "规则：",
+  "1. 有课件就只根据课件内容写，不要编造课件里没有的学者、术语、数据。",
+  "2. 韩语用简单、正式的书面语（~이다 / ~한다）。专业词和数字用课件原文的写法。",
+  "3. 注意韩语容易看错的词（同形词、动词变形），按上下文判断。外国学者的韩语音译名，用常用中文译名。",
+  "4. 中文要自然、简单。输出前把每个 zh 和韩语原文再对一遍，数字和年份不要改。"
+];
 function promptExam(x) {
   var brief = itemsOf(x.sid).map(function (id) { var it = get(id); return "- " + (it.week || "") + (it.data && it.data.title ? "：" + it.data.title : ""); }).join("\n");
   return [
     "我是在韩国大学上社会学课的中国留学生。下面是我从에브리타임（或学长学姐、教授）得到的考试信息。如果我上传了课件，请根据课件原文回答。",
-    "", "【考试信息】", x.info || "", "", "【这门课的课件（每周）】", brief || "（如果我上传了课件，请看课件）", "",
+    "", "【考试信息】", x.info || "", "", "【这门课的课件（每周）】", brief || "（还没有整理好的课件。如果我上传了课件 PDF，请看课件。）", "",
     "请这样做：",
     "1. 如果考试信息里有以前考过的具体题目，先给每一道题写模范答案（q 写原来的题目）。",
     "2. 再按同样的题型，出新的预测题。题目总数 3~5 个。",
     "3. 没有上传课件时，就根据题目本身回答；不确定的内容写「不确定」，不要编造。",
     ""
-  ].concat(RULES, ["", "只输出一个 JSON 代码块（以 ```json 开头），前后不要写任何别的文字，不要用画布。JSON 字符串里不要换行，不要用英文双引号。格式：",
+  ].concat(EXAM_RULES, ["", "只输出一个 JSON 代码块（以 ```json 开头），前后不要写任何别的文字，不要用画布。JSON 字符串里不要换行，不要用英文双引号。格式：",
     "{ \"points\": [ {\"ko\": \"考点（韩语）\", \"zh\": \"中文\", \"page\": \"页码\"} ], \"questions\": [ {\"q\": \"韩语题目\", \"q_zh\": \"中文\", \"answer\": \"模范答案（韩语，约400字）\", \"answer_zh\": \"中文意思\", \"keywords\": [\"关键词\"]} ], \"words\": [ {\"ko\": \"单词\", \"zh\": \"中文\", \"explain\": \"中文解释\", \"example\": \"韩语例句\"} ] }",
     "数量：points 3~8个（和考试信息有关的放前面）；questions 3~5个（以前考过的题放前面）；words 10~20个（答案里需要会写的词）。",
     "模范答案：定义 → 说明 → 例子 → 总结；题目有几个要求就都回答；用课件原文的说法和数字；最后一句用「정리하면, ~라는 점에서 ~」。"
@@ -705,6 +715,7 @@ function render() {
   else if (v === "eta") html = viewEta();
   else if (v === "guide") html = viewGuide();
   else html = viewPlan();
+  $("app").className = v === "home" ? "is-home" : "";
   $("app").innerHTML = html;
   fillSlides();
 }
@@ -798,14 +809,14 @@ function go(v, extra) { S.view = v; for (var k in (extra || {})) S[k] = extra[k]
 
 function viewHome() {
   var nUnk = unknownList("").length;
-  return '<div class="top"><span class="icon-btn"></span><h1>' + T("课件学习助手") + '</h1><button class="gbtn" data-act="nav" data-to="guide">📖 ' + T("说明") + '</button></div>' + installCard() +
+  return '<div class="top"><span class="icon-btn"></span><h1>' + T("课件学习助手") + '</h1><span class="icon-btn"></span></div><div class="homec">' + installCard() +
     '<div class="grid">' + ["mat", "exam", "write", "words"].map(function (k) {
       var f = FEATS[k];
       return '<button class="tile" data-act="openFeat" data-f="' + k + '"><div class="ti" style="background:' + f.color + '">' + f.icon + '</div><b>' + T(f.name) + (k === "words" && nUnk ? " (" + nUnk + ")" : "") + '</b><span>' + T(f.desc) + '</span></button>';
     }).join("") +
     '<button class="tile wide" data-act="nav" data-to="plan"><div class="ti" style="background:var(--c5)">🗓</div><div><b>' + T("考试准备") + '</b><span>' + T("两周计划 · 题型 · 考试当天") + '</span></div></button></div>' +
-    '<button class="guide-tab" data-act="nav" data-to="guide">📖 ' + T("使用说明 · 备份") + ' ›</button>' +
-    '<p class="hint" style="text-align:center">' + T("使用中有不明白或不方便的地方，请联系导师。") + '</p>';
+    '<button class="guide-tab" data-act="nav" data-to="guide">📖 ' + T("使用说明") + ' ›</button>' +
+    '<p class="hint oneline">' + T("使用中有不明白或不方便的地方，请联系导师。") + '</p></div>';
 }
 
 // 功能里面：先看到科目文件夹
