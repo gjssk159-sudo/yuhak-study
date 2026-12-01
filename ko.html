@@ -447,7 +447,8 @@ var KO = {
   "考试范围：用哪几周的课件写答案？": "시험 범위: 몇 주차 강의자료로 답을 쓸까요?",
   "选中的课件内容会和考试信息一起复制给 ChatGPT，不用再上传 PDF。": "고른 주차의 정리 내용이 시험정보와 함께 복사돼요. PDF를 다시 올릴 필요 없어요.",
   "内容太长，ChatGPT 可能读不完。只选考试范围的几周。": "내용이 너무 길어서 ChatGPT가 다 못 읽을 수 있어요. 시험 범위 주차만 고르세요.",
-  "至少选一周": "한 주차 이상 고르세요"
+  "至少选一周": "한 주차 이상 고르세요",
+  "先在 ChatGPT 里点「＋」选课件 PDF，再粘贴，一起发送": "ChatGPT에서 먼저 「＋」로 강의자료 PDF를 고르고, 그다음 붙여넣어서 함께 보내세요"
 };
 function T(s) { return LANG === "ko" && KO[s] ? KO[s] : s; }
 
@@ -587,7 +588,8 @@ function promptExam(x) {
     "我是在韩国大学上社会学课的中国留学生。请帮我准备下面的考试题。",
     "", "【考试信息（에브리타임 / 学长学姐 / 教授说的）】", x.info || "", "",
     mat ? "【这门课的课件内容（每周课件的整理）】" : "【课件】",
-    mat || "我会用「＋」上传这门课的课件 PDF。请只根据我上传的课件回答。", "",
+    mat || "课件 PDF 已经和这段话一起上传了，请根据课件回答。如果没有看到附件，就根据考试信息和社会学的一般知识写，并在 page 写「没有课件」。", "",
+    "请现在就直接写，不要只回答「好的」，不要等我再发东西，也不要问问题。",
     "请这样做：",
     "1. 在" + (mat ? "上面的课件内容" : "课件") + "里找出和考试信息有关的部分（可能分散在好几周、好几页）。",
     "2. 如果考试信息里有具体的题目（例如「" + String(x.info || "").split("\n")[0].slice(0, 30) + "」），先给每一道题写模范答案，q 写原来的题目。",
@@ -688,7 +690,7 @@ function topBar(title, back, menu) {
 function askSteps(kind, field, btnText, pdfRequired) {
   return '<div class="card"><h3><span class="badge">1</span>' + T("打开 ChatGPT，把话发过去") + '</h3><ol class="guide">' +
       '<li>' + T("点下面的绿色按钮：ChatGPT 会打开，要对它说的话已经自动复制好了") + '</li>' +
-      (pdfRequired === "skip" ? "" : '<li>' + T(pdfRequired ? "在 ChatGPT 里点「＋」，上传课件 PDF" : "有课件 PDF 的话，在 ChatGPT 里点「＋」上传（写得更准）") + '</li>') +
+      (pdfRequired === "skip" ? "" : '<li>' + T(pdfRequired ? "先在 ChatGPT 里点「＋」选课件 PDF，再粘贴，一起发送" : "有课件 PDF 的话，在 ChatGPT 里点「＋」上传（写得更准）") + '</li>') +
       '<li>' + T("长按 ChatGPT 的输入框 → 粘贴 → 发送") + '</li></ol>' +
       '<a class="btn btn-g" style="margin-top:10px" data-act="copyGo" data-kind="' + kind + '" href="https://chatgpt.com" target="_blank" rel="noopener">' + T("打开 ChatGPT") + '</a>' +
       '<div class="ai-links"><a href="#" data-act="copyOnly" data-kind="' + kind + '">' + T("没有复制上？点这里再复制一次") + '</a></div></div>' +
