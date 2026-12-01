@@ -406,7 +406,18 @@ var KO = {
   "安卓 (Chrome)": "안드로이드 (Chrome)",
   "点右上角「⋮」": "오른쪽 위 「⋮」를 누르세요",
   "选「添加到主屏幕」或「安装应用」": "「홈 화면에 추가」 또는 「앱 설치」를 고르세요",
-  "에브리타임怎么看 + 添加考试信息": "에타 시험정보 보는 법 + 시험정보 추가"
+  "에브리타임怎么看 + 添加考试信息": "에타 시험정보 보는 법 + 시험정보 추가",
+  "备份我的学习内容": "내 공부 내용 백업",
+  "内容只存在这台手机的浏览器里。换手机或清除浏览器记录前，先保存成文件。": "내용은 이 휴대폰 브라우저에만 있어요. 폰을 바꾸거나 기록을 지우기 전에 파일로 저장해 두세요.",
+  "保存成文件": "파일로 저장",
+  "从文件恢复": "파일에서 되찾기",
+  "已保存，请在「文件」或「下载」里找": "저장했어요. 「파일」이나 「다운로드」에서 찾을 수 있어요",
+  "保存失败。如果是在微信或카톡里打开的，请先用浏览器打开": "저장하지 못했어요. 위챗이나 카톡 안에서 열었다면 브라우저로 열어 주세요",
+  "已恢复": "되찾았어요",
+  "个科目": "개 과목",
+  "现在这台手机里的内容会被换成文件里的内容。": "지금 이 폰의 내용이 파일의 내용으로 바뀌어요.",
+  "恢复": "되찾기",
+  "这不是学习助手的备份文件": "학습 도우미 백업 파일이 아니에요"
 };
 function T(s) { return LANG === "ko" && KO[s] ? KO[s] : s; }
 
@@ -761,6 +772,9 @@ function viewHome() {
       return '<button class="tile" data-act="openFeat" data-f="' + k + '"><div class="ti" style="background:' + f.color + '">' + f.icon + '</div><b>' + T(f.name) + (k === "words" && nUnk ? " (" + nUnk + ")" : "") + '</b><span>' + T(f.desc) + '</span></button>';
     }).join("") +
     '<button class="tile wide" data-act="nav" data-to="plan"><div class="ti" style="background:var(--c5)">🗓</div><div><b>' + T("考试准备") + '</b><span>' + T("两周计划 · 题型 · 考试当天") + '</span></div></button></div>' +
+    '<div class="card"><b>💾 ' + T("备份我的学习内容") + '</b><p class="hint" style="margin:4px 0 10px">' + T("内容只存在这台手机的浏览器里。换手机或清除浏览器记录前，先保存成文件。") + '</p>' +
+      '<div class="row" style="margin:0"><button class="btn btn-w btn-sm" data-act="backup">' + T("保存成文件") + '</button><button class="btn btn-w btn-sm" data-act="restorePick">' + T("从文件恢复") + '</button></div>' +
+      '<input type="file" id="restoreFile" accept=".json,application/json" hidden></div>' +
     '<p class="hint" style="text-align:center">' + T("使用中有不明白或不方便的地方，请联系导师。") + '</p>';
 }
 
@@ -1116,6 +1130,23 @@ var ACT = {
   saveInfo: function () { var x = cur(); x.info = $("infoBox").value.trim(); x.t = Date.now(); save(); closeSheet(); render(); },
   cancel: closeSheet,
   switchFeat: function (el) { go("folder", { feat: el.getAttribute("data-f") }); },
+  backup: function () {
+    var d = new Date(), pad = function (n) { return String(n).padStart(2, "0"); };
+    var day = d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+    var data = { app: "yuhak", version: 1, saved: day, data: { subjects: D.subjects, items: D.items, exams: D.exams, unknown: D.unknown, plan: D.plan, sampleAns: D.sampleAns } };
+    try {
+      var blob = new Blob([JSON.stringify(data)], { type: "application/json" }), url = URL.createObjectURL(blob);
+      var a = document.createElement("a"); a.href = url; a.download = "学习助手备份-" + day + ".json";
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+      toast(T("已保存，请在「文件」或「下载」里找"), "✓");
+    } catch (e) { toast(T("保存失败。如果是在微信或카톡里打开的，请先用浏览器打开"), "!"); }
+  },
+  restorePick: function () { var i = $("restoreFile"); if (i) { i.value = ""; i.click(); } },
+  restoreDo: function () {
+    var b = S.pendingRestore; if (!b) return;
+    ["subjects", "items", "exams", "unknown", "plan", "sampleAns"].forEach(function (k) { D[k] = b.data[k] || {}; });
+    S.pendingRestore = null; save(); closeSheet(); go("home"); toast(T("已恢复"), "✓");
+  },
   install: function () {
     if (window.__bip) { window.__bip.prompt(); window.__bip.userChoice.then(function () { window.__bip = null; render(); }); return; }
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent), inApp = /micromessenger|kakaotalk|naver|instagram|line\//i.test(navigator.userAgent);
@@ -1230,6 +1261,18 @@ document.addEventListener("change", function (e) {
   if (p !== null && p !== undefined) { D.plan[p] = e.target.checked; save(); }
 });
 document.addEventListener("change", function (e) {
+  if (e.target && e.target.id === "restoreFile" && e.target.files && e.target.files[0]) {
+    e.target.files[0].text().then(function (txt) {
+      var b = JSON.parse(txt);
+      if (!b || b.app !== "yuhak" || !b.data) throw new Error("bad");
+      S.pendingRestore = b;
+      var n = Object.keys(b.data.subjects || {}).length, m = Object.keys(b.data.items || {}).length;
+      sheet('<h3>' + T("从文件恢复") + '</h3><p style="text-align:center;margin:0">' + esc(b.saved || "") + ' · ' + n + ' ' + T("个科目") + ' · ' + m + ' ' + T("个课件") + '</p>' +
+        '<p class="hint" style="text-align:center">' + T("现在这台手机里的内容会被换成文件里的内容。") + '</p>' +
+        '<button class="btn btn-g" data-act="restoreDo">' + T("恢复") + '</button><button class="btn btn-w" data-act="cancel" style="color:var(--sub)">' + T("取消") + '</button>');
+    }).catch(function () { toast(T("这不是学习助手的备份文件"), "!"); });
+    return;
+  }
   if (e.target && e.target.id === "pdfPick" && e.target.files && e.target.files[0]) savePdf(e.target.getAttribute("data-id"), e.target.files[0]);
 });
 document.addEventListener("keydown", function (e) {
